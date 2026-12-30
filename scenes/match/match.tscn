@@ -1,0 +1,60 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/map/map_graybox.tscn" id="1_map"]
+[ext_resource type="PackedScene" path="res://scenes/actors/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/actors/dummy_target.tscn" id="3_dummy"]
+[ext_resource type="Script" path="res://scripts/combat/tracer.gd" id="4_tracer"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_main"]
+sky_top_color = Color(0.22, 0.3, 0.44, 1)
+sky_horizon_color = Color(0.53, 0.58, 0.66, 1)
+ground_bottom_color = Color(0.1, 0.11, 0.13, 1)
+ground_horizon_color = Color(0.46, 0.48, 0.52, 1)
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("ProceduralSkyMaterial_main")
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 2
+sky = SubResource("Sky_main")
+ambient_light_source = 2
+ambient_light_color = Color(0.7, 0.75, 0.85, 1)
+ambient_light_energy = 0.5
+
+[node name="Match" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.9, -0.5, 0)
+light_energy = 1.4
+shadow_enabled = true
+
+[node name="Map" parent="." instance=ExtResource("1_map")]
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector3(60, 0, 10)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="Targets" type="Node3D" parent="."]
+
+[node name="TargetA" parent="Targets" instance=ExtResource("3_dummy")]
+position = Vector3(60, 0.9, 22)
+
+[node name="TargetB" parent="Targets" instance=ExtResource("3_dummy")]
+position = Vector3(56.5, 0.9, 32)
+
+[node name="TargetC" parent="Targets" instance=ExtResource("3_dummy")]
+position = Vector3(60, 0.9, 38)
+
+[node name="TargetFar" parent="Targets" instance=ExtResource("3_dummy")]
+position = Vector3(60, 0.9, 58)
+
+[node name="Tracers" type="Node3D" parent="."]
+script = ExtResource("4_tracer")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HUD" parent="UI" instance=ExtResource("5_hud")]
