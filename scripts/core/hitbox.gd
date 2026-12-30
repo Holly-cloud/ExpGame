@@ -17,13 +17,26 @@ func _ready() -> void:
 	if _health == null:
 		push_warning("%s 的 Hitbox 找不到 Health 节点：%s" % [name, health_path])
 
-## 由武器调用：amount 是原始伤害，这里乘上倍率再交给 Health。
-## 打在无敌目标（没解锁的水晶）上会广播 damage_blocked，HUD 据此给提示。
-func take_damage(amount: float, source: Node) -> void:
+## 由武器 / 小兵调用：amount 是原始伤害，这里乘上倍率再交给 Health。
+## 返回 true = 真的造成了伤害（HUD 的命中标记用它）。
+## 三种打不动的情况会广播事件：
+##   打自己人        → friendly_fire_blocked（我方塔 / 水晶不能被自己拆）
+##   打无敌的水晶    → damage_blocked
+func take_damage(amount: float, source: Node) -> bool:
 	if _health == null:
-		return
+		return false
+	if not _is_hostile(source):
+		Events.friendly_fire_blocked.emit(_health.get_parent())
+		return false
 	var dealt := amount * damage_multiplier
 	if not _health.take_damage(dealt, source):
 		Events.damage_blocked.emit(_health.get_parent())
-		return
+		return false
 	Events.damage_dealt.emit(_health.get_parent(), dealt, source)
+	return true
+
+## 来源和我是不是敌人。来源没实现 get_team()（比如环境伤害）就当作敌人处理。
+func _is_hostile(source: Node) -> bool:
+	if source == null or not source.has_method("get_team"):
+		return true
+	return Team.is_enemy(source.get_team(), team)

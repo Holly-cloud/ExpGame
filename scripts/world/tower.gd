@@ -5,8 +5,10 @@ extends StaticBody3D
 ## 摧毁判定交给通用 Health 组件，水晶解锁由 GameState 按「该路双塔全毁」计算。
 
 const HITBOX_LAYER := 16
-const BLUE_COLOR := Color(0.32, 0.56, 0.95)
-const RED_COLOR := Color(0.86, 0.33, 0.30)
+## 阵营色：整座塔（基座 / 塔身 / 塔顶 / 地面底座）都染成这一色，塔顶和底座还带自发光，
+## 远远一看就知道是哪边的塔。
+const BLUE_COLOR := Color(0.24, 0.5, 1.0)
+const RED_COLOR := Color(1.0, 0.28, 0.22)
 
 ## 所属阵营，见 Team。
 @export var team: int = Team.RED
@@ -23,8 +25,10 @@ const RED_COLOR := Color(0.86, 0.33, 0.30)
 @onready var hitbox: Hitbox = $Hitbox
 @onready var selector: TargetSelector = $TargetSelector
 @onready var bar: HealthBar3D = $HealthBar
+@onready var base_part: MeshInstance3D = $Base
 @onready var shaft: MeshInstance3D = $Shaft
 @onready var top: MeshInstance3D = $Top
+@onready var pad: MeshInstance3D = $Pad
 
 var _destroyed := false
 var _next_shot := 0.0
@@ -79,11 +83,21 @@ func _muzzle() -> Vector3:
 	return global_position + Vector3(0.0, 4.2, 0.0)
 
 func _tint(color: Color) -> void:
-	for node in [shaft, top]:
-		var source := node.material_override as StandardMaterial3D
-		var material := source.duplicate() as StandardMaterial3D if source != null else StandardMaterial3D.new()
-		material.albedo_color = color
-		node.material_override = material
+	_paint(base_part, color.darkened(0.3))
+	_paint(shaft, color)
+	_paint(top, color, true)
+	_paint(pad, color, true)
+
+## 给一块网格上色。glow = 自发光，塔顶和地面底座用它，远处也能看出阵营。
+func _paint(mesh_instance: MeshInstance3D, color: Color, glow := false) -> void:
+	var source := mesh_instance.material_override as StandardMaterial3D
+	var material := source.duplicate() as StandardMaterial3D if source != null else StandardMaterial3D.new()
+	material.albedo_color = color
+	if glow:
+		material.emission_enabled = true
+		material.emission = color
+		material.emission_energy_multiplier = 0.6
+	mesh_instance.material_override = material
 
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0

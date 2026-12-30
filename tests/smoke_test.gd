@@ -9,7 +9,7 @@ var _failures: Array[String] = []
 func _ready() -> void:
 	await _run_all()
 	print("--------")
-	if _failures.is_empty():
+	if _failures.is_empty() and _checks > 0:
 		print("SMOKE TEST PASS (%d checks)" % _checks)
 		get_tree().quit(0)
 	else:
@@ -52,11 +52,14 @@ func _run_all() -> void:
 	await _check_shooting(camera, weapon, target, target_health, target_hitbox)
 	await _check_reload(weapon, hud)
 	await _check_spread(weapon)
+	# 把相机放回玩家头上：后面塔 / 水晶的瞄准都按"相机在眼睛高度"来算
+	camera.position = Vector3.ZERO
 
 	# 受击 / 死亡 / 复活要让物理帧跑起来（复活倒计时在 _physics_process 里）
 	player.set_physics_process(true)
 	player.set_process_unhandled_input(true)
 	await _check_damage_and_death(player, hud, weapon)
+	await _check_tower_readability(player, hud, weapon, match_scene)
 	await _check_structures(player, hud, weapon, match_scene)
 	GameState.set_paused(true)
 	_check(get_tree().paused, "Esc 暂停生效")
@@ -123,8 +126,8 @@ func _check_recoil(player: PlayerController, head: Node3D, weapon: HitscanWeapon
 ## 射击：命中判定 / 伤害 / 击毁 / 复位 / 打墙
 func _check_shooting(camera: Camera3D, weapon: HitscanWeapon, target: DummyTarget,
 		target_health: Health, target_hitbox: Hitbox) -> void:
-	camera.global_position = Vector3(60, 1.6, 12)
-	camera.look_at(Vector3(60, 1.2, 22), Vector3.UP)
+	camera.global_position = Vector3(48, 1.6, 20.5)
+	camera.look_at(Vector3(48, 1.2, 30), Vector3.UP)
 	var ammo_before := weapon.ammo
 	await _fire(weapon)
 	_check(is_equal_approx(target_health.current, 75.0), "打中靶子 1 发，血量 100 -> %.1f" % target_health.current)
@@ -256,6 +259,77 @@ func _check_damage_and_death(player: PlayerController, hud: Hud, weapon: Hitscan
 
 	Events.player_damaged.disconnect(on_damaged)
 	Events.player_died.disconnect(on_died)
+
+## 阶段 2 修复：打塔没伤害 / 分不清两边塔的阵营
+func _check_tower_readability(player: PlayerController, hud: Hud, weapon: HitscanWeapon, match_scene: Node) -> void:
+	var structures: Node3D = match_scene.get_node("Structures")
+	# 用上路的塔做检查，不碰阶段 2 后期要按血量断言的塔
+	var red_tower: Tower = structures.get_node("Tower_Red_Top_T1")
+	var blue_tower: Tower = structures.get_node("Tower_Blue_Top_T1")
+	var camera := _camera_of(player)
+	var aim_label: Label = hud.get_node("AimLabel")
+	_only_tower(null)
+	player.health.reset()
+	camera.position = Vector3.ZERO
+
+	# --- 阵营色：整座塔都染色，塔顶和底座还发光 ---
+	var red_shaft := red_tower.get_node("Shaft").material_override as StandardMaterial3D
+	var blue_shaft := blue_tower.get_node("Shaft").material_override as StandardMaterial3D
+	var red_pad := red_tower.get_node("Pad").material_override as StandardMaterial3D
+	var red_top := red_tower.get_node("Top").material_override as StandardMaterial3D
+	_check(red_shaft.albedo_color.r > red_shaft.albedo_color.b + 0.5, "红塔塔身是红的（%s）" % red_shaft.albedo_color)
+	_check(blue_shaft.albedo_color.b > blue_shaft.albedo_color.r + 0.5, "蓝塔塔身是蓝的（%s）" % blue_shaft.albedo_color)
+	_check(red_pad.emission_enabled and red_top.emission_enabled, "塔顶和地面底座带阵营色自发光")
+
+	# --- 训练靶不能挡中路 ---
+	var lane_blocked := false
+	for node in match_scene.get_node("Targets").get_children():
+		var dummy := node as Node3D
+		if dummy != null and dummy.global_position.x > 54.0 and dummy.global_position.x < 66.0:
+			lane_blocked = true
+	_check(not lane_blocked, "训练靶都在中路走廊外，不会挡住打塔的射线")
+
+	# --- 敌方塔：真实 hitscan 能打中并掉血 ---
+	player.global_position = Vector3(30, 0, 70)
+	camera.look_at(Vector3(30, 3.7, 85), Vector3.UP)
+	await get_tree().create_timer(0.25).timeout
+	await _wait_process_frames(2)
+	_check(aim_label.visible and aim_label.text.contains("ENEMY TOWER"), "准星指着敌塔时显示 ENEMY TOWER（%s）" % aim_label.text)
+	var hp_before := red_tower.health.current
+	await _fire(weapon)
+	_check(is_equal_approx(hp_before - red_tower.health.current, 25.0),
+		"步枪打敌塔掉 25 血（%.0f -> %.0f）" % [hp_before, red_tower.health.current])
+
+	# --- 我方塔：不掉血 + HUD 提示 ---
+	player.global_position = Vector3(30, 0, 52)
+	camera.look_at(Vector3(30, 3.7, 65), Vector3.UP)
+	await get_tree().create_timer(0.25).timeout
+	await _wait_process_frames(2)
+	_check(aim_label.visible and aim_label.text.contains("FRIENDLY TOWER"), "准星指着我方塔时显示 FRIENDLY TOWER（%s）" % aim_label.text)
+
+	var friendly_blocks := [0]
+	var hit_flags := []
+	var on_friendly := func(_target: Node) -> void:
+		friendly_blocks[0] += 1
+	var on_hit := func(hit: bool) -> void:
+		hit_flags.append(hit)
+	Events.friendly_fire_blocked.connect(on_friendly)
+	Events.hit_confirmed.connect(on_hit)
+	var friendly_before := blue_tower.health.current
+	await _fire(weapon)
+	_check(is_equal_approx(blue_tower.health.current, friendly_before), "我方塔不掉血（%.0f）" % blue_tower.health.current)
+	_check(friendly_blocks[0] >= 1, "打我方塔会广播 friendly_fire_blocked")
+	_check(hit_flags.size() == 1 and hit_flags[0] == false, "打我方塔不算命中（准星不闪命中标记）")
+	await _wait_process_frames(2)
+	_check(aim_label.text.contains("NO DAMAGE"), "HUD 当场提示 NO DAMAGE（%s）" % aim_label.text)
+	Events.friendly_fire_blocked.disconnect(on_friendly)
+	Events.hit_confirmed.disconnect(on_hit)
+
+	# 收尾：人回出生点、镜头回正，别影响阶段 2 的瞄准
+	player.global_position = Vector3(60, 0, 4)
+	player.health.reset()
+	camera.position = Vector3.ZERO
+	camera.rotation = Vector3.ZERO
 
 ## 阶段 2：三路塔 / 水晶 / 解锁 / 胜负
 func _check_structures(player: PlayerController, hud: Hud, weapon: HitscanWeapon, match_scene: Node) -> void:

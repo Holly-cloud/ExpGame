@@ -16,6 +16,8 @@ signal ammo_changed(current: int, size: int)
 ## 弹道线的起点相对相机的位置（右手下方一点）。射线本身仍从相机中心发出，
 ## 保证"准星指哪打哪"；弹道线错开一点只是为了看得见。
 @export var muzzle_offset := Vector3(0.25, -0.2, -0.6)
+## 准星目标探测间隔（秒）。只为 HUD 显示敌我，10 Hz 足够，不用每帧打射线。
+@export var aim_probe_interval := 0.1
 
 ## 弹匣内剩余子弹。
 var ammo := 0
@@ -23,6 +25,7 @@ var ammo := 0
 var _camera: Camera3D
 var _next_fire_at := 0.0
 var _reload_ends_at := 0.0
+var _aim_left := 0.0
 ## 当前连射扩散（度），停火时按 bloom_recover_per_sec 回落。
 var _bloom := 0.0
 
@@ -97,6 +100,29 @@ func _physics_process(delta: float) -> void:
 		_bloom = maxf(_bloom - stats.bloom_recover_per_sec * delta, 0.0)
 		Events.spread_changed.emit(current_spread_deg())
 
+func _process(delta: float) -> void:
+	_aim_left -= delta
+	if _aim_left > 0.0 or stats == null:
+		return
+	_aim_left = aim_probe_interval
+	_probe_aim()
+
+## 沿准星打一条"只看命中体"的射线，把指着的单位告诉 HUD（墙会挡住，所以也能查 body）。
+func _probe_aim() -> void:
+	var from := _camera.global_position
+	var to := from - _camera.global_basis.z * stats.half_damage_range
+	var query := PhysicsRayQueryParameters3D.create(from, to, hit_mask)
+	query.collide_with_areas = true
+	query.collide_with_bodies = true
+	query.exclude = _exclude_rids()
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var target: Node = null
+	if not hit.is_empty():
+		var hitbox := hit.collider as Hitbox
+		if hitbox != null:
+			target = hitbox.get_parent()
+	Events.aim_target_changed.emit(target)
+
 ## 真正开一枪：从相机射一条射线，命中 Hitbox 就造成伤害，无论如何画一条弹道线。
 func _shoot() -> void:
 	var from := _camera.global_position
@@ -117,8 +143,8 @@ func _shoot() -> void:
 		if hitbox != null:
 			var damage := stats.damage_at_distance(from.distance_to(hit.position))
 			if damage > 0.0:
-				hitbox.take_damage(damage, owner)
-				hit_target = true
+				# 打自己人不掉血，take_damage 会返回 false，准星就不闪命中标记
+				hit_target = hitbox.take_damage(damage, owner)
 
 	# 打完之后再加扩散（第一发永远按基础散布走，符合"首发精准"的直觉）
 	_bloom = minf(_bloom + stats.bloom_per_shot, stats.max_bloom_deg)

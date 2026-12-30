@@ -7,6 +7,10 @@ extends Node
 signal damage_dealt(target: Node, amount: float, source: Node)
 ## 打到无敌目标（水晶没解锁）：target 是被打的结构。
 signal damage_blocked(target: Node)
+## 打到友军（自己的塔 / 水晶）：target 是被打的结构。不掉血，只给 HUD 提示。
+signal friendly_fire_blocked(target: Node)
+## 准星指着的单位变了（没指着任何单位就是 null）。HUD 用它显示敌我 / 血量。
+signal aim_target_changed(target: Node)
 ## 单位死亡。
 signal unit_died(unit: Node, team: int)
 ## 水晶解锁（该阵营某一路双塔全毁），team 是被解锁水晶的阵营。

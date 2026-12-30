@@ -106,16 +106,16 @@ team = 1
 [node name="Targets" type="Node3D" parent="."]
 
 [node name="TargetA" parent="Targets" instance=ExtResource("3_dummy")]
-position = Vector3(60, 0.9, 22)
+position = Vector3(48, 0.9, 30)
 
 [node name="TargetB" parent="Targets" instance=ExtResource("3_dummy")]
-position = Vector3(56.5, 0.9, 32)
+position = Vector3(43, 0.9, 26)
 
 [node name="TargetC" parent="Targets" instance=ExtResource("3_dummy")]
-position = Vector3(60, 0.9, 38)
+position = Vector3(53, 0.9, 26)
 
 [node name="TargetFar" parent="Targets" instance=ExtResource("3_dummy")]
-position = Vector3(60, 0.9, 58)
+position = Vector3(43, 0.9, 21.5)
 
 [node name="Tracers" type="Node3D" parent="."]
 script = ExtResource("4_tracer")

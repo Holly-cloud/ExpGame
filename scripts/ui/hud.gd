@@ -32,6 +32,9 @@ var _respawn_left := 0.0
 var _deaths := 0
 var _ended := false
 var _crystal_hint_until := 0.0
+## 准星指着的单位（null = 没指着东西），以及"打自己人"提示的结束时间。
+var _aim_target: Node = null
+var _friendly_until := 0.0
 
 @onready var _hp_label: Label = $HpLabel
 @onready var _ammo_label: Label = $AmmoLabel
@@ -41,6 +44,7 @@ var _crystal_hint_until := 0.0
 @onready var _death_label: Label = $DeathLabel
 @onready var _end_label: Label = $EndLabel
 @onready var _crystal_label: Label = $CrystalLabel
+@onready var _aim_label: Label = $AimLabel
 
 func _ready() -> void:
 	# 暂停时 HUD 仍要刷新，否则暂停提示框永远不会出现
@@ -57,6 +61,8 @@ func _ready() -> void:
 	Events.reload_finished.connect(_on_reload_finished)
 	Events.match_ended.connect(_on_match_ended)
 	Events.damage_blocked.connect(_on_damage_blocked)
+	Events.friendly_fire_blocked.connect(_on_friendly_fire_blocked)
+	Events.aim_target_changed.connect(_on_aim_target_changed)
 	_refresh_labels()
 
 func _process(delta: float) -> void:
@@ -64,6 +70,7 @@ func _process(delta: float) -> void:
 	_end_label.visible = _ended
 	_crystal_label.visible = not _ended and _now() < _crystal_hint_until
 	_hint_label.visible = not get_tree().paused and not _dead and not _ended
+	_refresh_aim_label()
 	if _dead:
 		_respawn_left = maxf(_respawn_left - delta, 0.0)
 		_death_label.text = "YOU DIED\nrespawning in %.1fs\ndeaths: %d" % [_respawn_left, _deaths]
@@ -92,6 +99,8 @@ func _draw_crosshair() -> void:
 		color = Color(1.0, 0.32, 0.28)
 	elif _now() < _hit_until:
 		color = Color(1.0, 0.82, 0.4)
+	elif _now() < _friendly_until:
+		color = Color(0.4, 0.75, 1.0)   # 打了自己人：准星变蓝，意思是"别打"
 
 	# 连射扩散时准星张开，停火自己收回
 	var gap := CROSS_GAP + clampf(_spread * SPREAD_PX_PER_DEG, 0.0, 40.0)
@@ -205,6 +214,45 @@ func _on_damage_blocked(target: Node) -> void:
 	if target != null and target.is_in_group("crystals"):
 		_crystal_hint_until = _now() + 2.0
 		_crystal_label.text = "CRYSTAL SHIELDED  -  destroy both towers in one lane"
+
+## 打了自己人：准星变蓝 + 文字提示，玩家立刻知道"这座塔是我方的"。
+func _on_friendly_fire_blocked(_target: Node) -> void:
+	_friendly_until = _now() + 0.8
+
+func _on_aim_target_changed(target: Node) -> void:
+	_aim_target = target
+
+## 准星指着的单位：显示敌我 + 血量，塔和水晶一眼分清是哪一边的。
+func _refresh_aim_label() -> void:
+	if _aim_target == null or not is_instance_valid(_aim_target) or get_tree().paused or _ended or _dead:
+		_aim_label.visible = false
+		return
+	var friendly: bool = _aim_target.has_method("get_team") and _aim_target.get_team() == Team.BLUE
+	var info := _describe_target(_aim_target, friendly)
+	var text: String = info["text"]
+	if _now() < _friendly_until:
+		text += "   NO DAMAGE"
+	_aim_label.text = text
+	_aim_label.add_theme_color_override("font_color", info["color"])
+	_aim_label.visible = true
+
+## 返回 {text, color}。敌人红、自己人蓝。
+func _describe_target(target: Node, friendly: bool) -> Dictionary:
+	var kind := "TARGET"
+	if target is Tower:
+		kind = "TOWER"
+	elif target is Crystal:
+		kind = "CRYSTAL"
+	elif target is DummyTarget:
+		kind = "TRAINING TARGET"
+	var text := ("FRIENDLY " if friendly else "ENEMY ") + kind
+	var health := target.get_node_or_null("Health") as Health
+	if health != null:
+		text += "   %d / %d" % [roundi(health.current), roundi(health.max_hp)]
+	if target is Crystal and target.is_protected():
+		text += "   SHIELDED"
+	var color := Color(0.42, 0.76, 1.0) if friendly else Color(1.0, 0.4, 0.33)
+	return {"text": text, "color": color}
 
 func _refresh_labels() -> void:
 	_hp_label.text = "HP  %d / %d" % [roundi(_hp), roundi(_hp_max)]
