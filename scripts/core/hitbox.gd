@@ -18,10 +18,12 @@ func _ready() -> void:
 		push_warning("%s 的 Hitbox 找不到 Health 节点：%s" % [name, health_path])
 
 ## 由武器调用：amount 是原始伤害，这里乘上倍率再交给 Health。
+## 打在无敌目标（没解锁的水晶）上会广播 damage_blocked，HUD 据此给提示。
 func take_damage(amount: float, source: Node) -> void:
 	if _health == null:
 		return
 	var dealt := amount * damage_multiplier
-	_health.take_damage(dealt, source)
-	if dealt > 0.0:
-		Events.damage_dealt.emit(_health.get_parent(), dealt, source)
+	if not _health.take_damage(dealt, source):
+		Events.damage_blocked.emit(_health.get_parent())
+		return
+	Events.damage_dealt.emit(_health.get_parent(), dealt, source)

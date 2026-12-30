@@ -18,14 +18,15 @@ func _ready() -> void:
 	if current <= 0.0:
 		current = max_hp
 
-## 扣血。amount <= 0 或已死亡时直接忽略，调用方不需要先判断。
-func take_damage(amount: float, source: Node = null) -> void:
+## 扣血。amount <= 0、已死亡或无敌时直接忽略（返回 false），调用方不需要先判断。
+func take_damage(amount: float, source: Node = null) -> bool:
 	if invulnerable or not is_alive() or amount <= 0.0:
-		return
+		return false
 	current = maxf(current - amount, 0.0)
 	changed.emit(current, max_hp)
 	if current <= 0.0:
 		died.emit(source)
+	return true
 
 ## 回满血（阶段 0 用于靶子复位）。
 func reset() -> void:

@@ -1,10 +1,12 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/map/map_graybox.tscn" id="1_map"]
 [ext_resource type="PackedScene" path="res://scenes/actors/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/actors/dummy_target.tscn" id="3_dummy"]
 [ext_resource type="Script" path="res://scripts/combat/tracer.gd" id="4_tracer"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
+[ext_resource type="PackedScene" path="res://scenes/world/tower.tscn" id="6_tower"]
+[ext_resource type="PackedScene" path="res://scenes/world/crystal.tscn" id="7_crystal"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_main"]
 sky_top_color = Color(0.22, 0.3, 0.44, 1)
@@ -35,8 +37,71 @@ shadow_enabled = true
 [node name="Map" parent="." instance=ExtResource("1_map")]
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
-position = Vector3(60, 0, 10)
+position = Vector3(60, 0, 4)
 rotation = Vector3(0, 3.14159, 0)
+
+[node name="Structures" type="Node3D" parent="."]
+
+[node name="Tower_Blue_Top_T2" parent="Structures" instance=ExtResource("6_tower")]
+position = Vector3(30, 0, 40)
+team = 0
+lane = 0
+
+[node name="Tower_Blue_Top_T1" parent="Structures" instance=ExtResource("6_tower")]
+position = Vector3(30, 0, 65)
+team = 0
+lane = 0
+
+[node name="Tower_Blue_Mid_T2" parent="Structures" instance=ExtResource("6_tower")]
+position = Vector3(60, 0, 40)
+team = 0
+lane = 1
+
+[node name="Tower_Blue_Mid_T1" parent="Structures" instance=ExtResource("6_tower")]
+position = Vector3(60, 0, 65)
+team = 0
+lane = 1
+
+[node name="Tower_Blue_Bot_T2" parent="Structures" instance=ExtResource("6_tower")]
+position = Vector3(90, 0, 40)
+team = 0
+lane = 2
+
+[node name="Tower_Blue_Bot_T1" parent="Structures" instance=ExtResource("6_tower")]
+position = Vector3(90, 0, 65)
+team = 0
+lane = 2
+
+[node name="Tower_Red_Top_T1" parent="Structures" instance=ExtResource("6_tower")]
+position = Vector3(30, 0, 85)
+lane = 0
+
+[node name="Tower_Red_Top_T2" parent="Structures" instance=ExtResource("6_tower")]
+position = Vector3(30, 0, 110)
+lane = 0
+
+[node name="Tower_Red_Mid_T1" parent="Structures" instance=ExtResource("6_tower")]
+position = Vector3(60, 0, 85)
+lane = 1
+
+[node name="Tower_Red_Mid_T2" parent="Structures" instance=ExtResource("6_tower")]
+position = Vector3(60, 0, 110)
+lane = 1
+
+[node name="Tower_Red_Bot_T1" parent="Structures" instance=ExtResource("6_tower")]
+position = Vector3(90, 0, 85)
+lane = 2
+
+[node name="Tower_Red_Bot_T2" parent="Structures" instance=ExtResource("6_tower")]
+position = Vector3(90, 0, 110)
+lane = 2
+
+[node name="Crystal_Blue" parent="Structures" instance=ExtResource("7_crystal")]
+position = Vector3(60, 0, 10)
+
+[node name="Crystal_Red" parent="Structures" instance=ExtResource("7_crystal")]
+position = Vector3(60, 0, 140)
+team = 1
 
 [node name="Targets" type="Node3D" parent="."]
 

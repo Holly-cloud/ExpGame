@@ -30,6 +30,8 @@ var _reload_duration := 0.0
 var _dead := false
 var _respawn_left := 0.0
 var _deaths := 0
+var _ended := false
+var _crystal_hint_until := 0.0
 
 @onready var _hp_label: Label = $HpLabel
 @onready var _ammo_label: Label = $AmmoLabel
@@ -37,6 +39,8 @@ var _deaths := 0
 @onready var _pause_label: Label = $PauseLabel
 @onready var _reload_label: Label = $ReloadLabel
 @onready var _death_label: Label = $DeathLabel
+@onready var _end_label: Label = $EndLabel
+@onready var _crystal_label: Label = $CrystalLabel
 
 func _ready() -> void:
 	# 暂停时 HUD 仍要刷新，否则暂停提示框永远不会出现
@@ -51,11 +55,15 @@ func _ready() -> void:
 	Events.spread_changed.connect(_on_spread_changed)
 	Events.reload_started.connect(_on_reload_started)
 	Events.reload_finished.connect(_on_reload_finished)
+	Events.match_ended.connect(_on_match_ended)
+	Events.damage_blocked.connect(_on_damage_blocked)
 	_refresh_labels()
 
 func _process(delta: float) -> void:
-	_pause_label.visible = get_tree().paused
-	_hint_label.visible = not get_tree().paused and not _dead
+	_pause_label.visible = get_tree().paused and not _ended
+	_end_label.visible = _ended
+	_crystal_label.visible = not _ended and _now() < _crystal_hint_until
+	_hint_label.visible = not get_tree().paused and not _dead and not _ended
 	if _dead:
 		_respawn_left = maxf(_respawn_left - delta, 0.0)
 		_death_label.text = "YOU DIED\nrespawning in %.1fs\ndeaths: %d" % [_respawn_left, _deaths]
@@ -183,6 +191,20 @@ func _on_reload_started(duration: float) -> void:
 
 func _on_reload_finished() -> void:
 	_reload_ends_at = 0.0
+
+## 结算：胜/负 + 用时 + 拆塔数 + 死亡次数。
+func _on_match_ended(result: int, time: float, towers: int, deaths: int) -> void:
+	_ended = true
+	var title := "VICTORY" if result == GameState.Result.WIN else "DEFEAT"
+	_end_label.text = "%s\n\ntime  %d:%02d\ntowers destroyed  %d\ndeaths  %d\n\nEnter to restart" % [
+		title, int(time) / 60, int(time) % 60, towers, deaths
+	]
+
+## 打了还没解锁的水晶：提示先拆塔。
+func _on_damage_blocked(target: Node) -> void:
+	if target != null and target.is_in_group("crystals"):
+		_crystal_hint_until = _now() + 2.0
+		_crystal_label.text = "CRYSTAL SHIELDED  -  destroy both towers in one lane"
 
 func _refresh_labels() -> void:
 	_hp_label.text = "HP  %d / %d" % [roundi(_hp), roundi(_hp_max)]

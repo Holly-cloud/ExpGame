@@ -5,8 +5,14 @@ extends Node
 
 ## 造成伤害。target 是被打的单位（Health 的父节点）。
 signal damage_dealt(target: Node, amount: float, source: Node)
+## 打到无敌目标（水晶没解锁）：target 是被打的结构。
+signal damage_blocked(target: Node)
 ## 单位死亡。
 signal unit_died(unit: Node, team: int)
+## 水晶解锁（该阵营某一路双塔全毁），team 是被解锁水晶的阵营。
+signal crystal_unlocked(team: int)
+## 比赛结束：result 见 GameState.Result，time 用时，towers 拆塔数，deaths 死亡次数。
+signal match_ended(result: int, time: float, towers: int, deaths: int)
 
 ## 玩家血量变化（HUD 用）。
 signal player_health_changed(current: float, maximum: float)

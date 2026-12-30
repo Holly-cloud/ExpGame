@@ -11,9 +11,9 @@ const WALL_HEIGHT := 3.0
 
 ## 三路互通的横向走廊（全宽可走），用 Z 区间 [起, 止] 表示。
 const CROSS_ZONES := [Vector2(20.0, 32.0), Vector2(69.0, 81.0), Vector2(118.0, 130.0)]
-## 中路距离刻度：从玩家出生点（Z=10）往北每 10 米画一条亮线，方便目测"这一枪多少米"。
+## 中路距离刻度：从己方水晶（Z=10）往北每 10 米画一条亮线，方便目测"这一枪多少米"。
 const RANGE_MARK_DISTANCES := [10.0, 20.0, 30.0, 40.0, 50.0, 60.0]
-const PLAYER_SPAWN_Z := 10.0
+const RANGE_MARK_ORIGIN_Z := 10.0
 ## 被墙挡住的 Z 区间：基地与横廊之外的部分。
 const BLOCKED_Z := [Vector2(15.0, 20.0), Vector2(32.0, 69.0), Vector2(81.0, 118.0), Vector2(130.0, 135.0)]
 ## 被墙挡住的 X 区间：三条走廊之间的侧翼（不可通行、无野区）。
@@ -64,7 +64,7 @@ func _build_ground_marks() -> void:
 	for distance in RANGE_MARK_DISTANCES:
 		_add_box(
 			"RangeMark_%dm" % int(distance),
-			Vector3(mid_x, 0.016, PLAYER_SPAWN_Z + distance),
+			Vector3(mid_x, 0.016, RANGE_MARK_ORIGIN_Z + distance),
 			Vector3(LANE_WIDTH, 0.02, 0.2),
 			MARK_MAT, false
 		)

@@ -1,5 +1,5 @@
 ; Engine configuration file.
-; FPS-MOBA · 阶段 1（射击与操作手感打磨 / 灰盒靶场）
+; FPS-MOBA · 阶段 2（三路塔 / 水晶 / 胜负）
 ; 说明：本文件是纯文本，可以在编辑器里改，也可以直接改这里。
 ; 每次修改后建议单独提交一次，方便回滚。
 
@@ -7,8 +7,8 @@ config_version=5
 
 [application]
 
-config/name="FPS-MOBA Stage 1"
-config/description="3D 第一人称射击 + 三路推塔 · 阶段 1 手感打磨（灰盒靶场）"
+config/name="FPS-MOBA Stage 2"
+config/description="3D 第一人称射击 + 三路推塔 · 阶段 2 三路塔与水晶（灰盒）"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
 config/icon="res://icon.svg"

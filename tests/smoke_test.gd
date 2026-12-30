@@ -57,6 +57,7 @@ func _run_all() -> void:
 	player.set_physics_process(true)
 	player.set_process_unhandled_input(true)
 	await _check_damage_and_death(player, hud, weapon)
+	await _check_structures(player, hud, weapon, match_scene)
 	GameState.set_paused(true)
 	_check(get_tree().paused, "Esc 暂停生效")
 	GameState.set_paused(false)
@@ -248,13 +249,142 @@ func _check_damage_and_death(player: PlayerController, hud: Hud, weapon: Hitscan
 	await get_tree().create_timer(0.8).timeout
 	_check(not player.is_dead(), "到时间自动复活")
 	_check(is_equal_approx(player.get_node("Health").current, 1000.0), "复活后满血")
-	_check(player.global_position.distance_to(Vector3(60, 0, 10)) < 0.5, "复活回到出生点（%s）" % player.global_position)
+	_check(player.global_position.distance_to(Vector3(60, 0, 4)) < 0.5, "复活回到出生点（%s）" % player.global_position)
 	_check(weapon.ammo == weapon.stats.mag_size, "复活后弹匣补满")
 	await _wait_process_frames(2)
 	_check(not death_label.visible, "复活后死亡遮罩收起")
 
 	Events.player_damaged.disconnect(on_damaged)
 	Events.player_died.disconnect(on_died)
+
+## 阶段 2：三路塔 / 水晶 / 解锁 / 胜负
+func _check_structures(player: PlayerController, hud: Hud, weapon: HitscanWeapon, match_scene: Node) -> void:
+	var structures: Node3D = match_scene.get_node("Structures")
+	var health: Health = player.get_node("Health")
+	var towers := get_tree().get_nodes_in_group("towers")
+	var crystals := get_tree().get_nodes_in_group("crystals")
+	_check(towers.size() == 12, "三路各有 2 座塔，共 12 座（实际 %d）" % towers.size())
+	_check(crystals.size() == 2, "双方基地各 1 座水晶（实际 %d）" % crystals.size())
+
+	var red_mid_t1: Tower = structures.get_node("Tower_Red_Mid_T1")
+	var red_mid_t2: Tower = structures.get_node("Tower_Red_Mid_T2")
+	var red_top_t1: Tower = structures.get_node("Tower_Red_Top_T1")
+	var blue_mid_t1: Tower = structures.get_node("Tower_Blue_Mid_T1")
+	var blue_mid_t2: Tower = structures.get_node("Tower_Blue_Mid_T2")
+	var red_crystal: Crystal = structures.get_node("Crystal_Red")
+	var blue_crystal: Crystal = structures.get_node("Crystal_Blue")
+	_check(red_mid_t1.team == Team.RED and red_mid_t1.lane == 1, "塔的阵营与所在路正确（红/中）")
+	_check(blue_mid_t1.team == Team.BLUE, "我方塔是蓝方")
+
+	# --- 友方塔不打自己 ---
+	_only_tower(blue_mid_t1)
+	health.reset()
+	player.global_position = Vector3(56, 0, 52)      # 离蓝中路前塔 13m
+	await get_tree().create_timer(1.5).timeout
+	_check(is_equal_approx(health.current, 1000.0), "走进我方塔射程内不会被打（HP %.0f）" % health.current)
+
+	# --- 敌方塔在射程内会打玩家 ---
+	_only_tower(red_mid_t1)
+	health.reset()
+	player.global_position = Vector3(56, 0, 60)      # 离红中路前塔 25m，避开蓝塔的遮挡
+	await get_tree().create_timer(1.6).timeout
+	_check(health.current < 1000.0, "进入敌方塔 30m 内会挨打（HP %.0f）" % health.current)
+	var tower_damage := 1000.0 - health.current
+	_check(tower_damage >= 150.0 and is_equal_approx(fmod(tower_damage, 150.0), 0.0), "塔每发 150 伤害（1.6 秒内挨了 %d 发）" % int(tower_damage / 150.0))
+
+	# --- 超出射程不打 ---
+	health.reset()
+	player.global_position = Vector3(56, 0, 54)      # 离塔 31m
+	await get_tree().create_timer(1.6).timeout
+	_check(is_equal_approx(health.current, 1000.0), "出了 30m 射程塔就不打（HP %.0f）" % health.current)
+
+	# --- 隔墙不打（视线判定） ---
+	_only_tower(red_top_t1)
+	health.reset()
+	player.global_position = Vector3(56, 0, 85)      # 与红上路前塔相距 26m，中间隔着侧翼墙
+	await get_tree().create_timer(1.6).timeout
+	_check(is_equal_approx(health.current, 1000.0), "隔着墙塔打不到（HP %.0f）" % health.current)
+
+	# --- 塔血条 ---
+	_only_tower(red_mid_t1)
+	var bar: HealthBar3D = red_mid_t1.get_node("HealthBar")
+	_check(bar.visible and is_equal_approx(bar.ratio(), 1.0), "塔顶有满血血条")
+	red_mid_t1.health.take_damage(2500.0)
+	_check(is_equal_approx(bar.ratio(), 0.5), "掉一半血后血条比例 0.5（实际 %.2f）" % bar.ratio())
+
+	# --- 玩家能打塔、塔被摧毁后停火 ---
+	player.global_position = Vector3(60, 0, 70)
+	player.health.reset()
+	red_mid_t1.health.take_damage(2475.0)            # 剩 25 血，一枪带走
+	_camera_of(player).look_at(Vector3(60, 3.5, 85), Vector3.UP)
+	await _fire(weapon)
+	_check(not red_mid_t1.is_alive(), "玩家可以把塔打掉")
+	_check(not bar.visible, "塔被摧毁后血条消失")
+	await get_tree().physics_frame
+	_check(red_mid_t1.get_node("Hitbox").collision_layer == 0, "被摧毁的塔摘掉受击层（留残骸不复活）")
+	health.reset()
+	await get_tree().create_timer(1.6).timeout
+	_check(is_equal_approx(health.current, 1000.0), "被摧毁的塔不再开火（HP %.0f）" % health.current)
+
+	# --- 水晶未解锁：不掉血 + HUD 提示 ---
+	var blocked := [0]
+	var on_blocked := func(target: Node) -> void:
+		if target != null and target.is_in_group("crystals"):
+			blocked[0] += 1
+	Events.damage_blocked.connect(on_blocked)
+	_only_tower(null)
+	player.global_position = Vector3(60, 0, 130)
+	var crystal_view := _camera_of(player)
+	crystal_view.look_at(Vector3(60, 2.0, 140), Vector3.UP)
+	_check(red_crystal.is_protected(), "没拆双塔时水晶处于无敌")
+	await _fire(weapon)
+	_check(blocked[0] >= 1, "打无敌水晶会广播 damage_blocked")
+	_check(is_equal_approx(red_crystal.health.current, 6000.0), "无敌水晶不掉血（%.0f）" % red_crystal.health.current)
+	await _wait_process_frames(2)
+	var crystal_label: Label = hud.get_node("CrystalLabel")
+	_check(crystal_label.visible and crystal_label.text.contains("SHIELDED"), "HUD 提示先拆一路双塔")
+
+	# --- 拆掉中路双塔 → 水晶解锁 ---
+	red_mid_t2.health.take_damage(9999.0)
+	_check(GameState.is_crystal_unlocked(Team.RED), "中路双塔全毁后水晶解锁")
+	_check(not red_crystal.is_protected(), "解锁后水晶不再无敌")
+	await _fire(weapon)
+	_check(red_crystal.health.current < 6000.0, "解锁后水晶能掉血（%.0f）" % red_crystal.health.current)
+
+	# --- 打爆水晶 → 胜利结算 ---
+	red_crystal.health.take_damage(red_crystal.health.current - 25.0)
+	await _fire(weapon)
+	await _wait_process_frames(2)
+	_check(GameState.phase == GameState.Phase.ENDED and GameState.result == GameState.Result.WIN, "打爆敌方水晶判胜")
+	_check(get_tree().paused, "结算时冻结场景")
+	var end_label: Label = hud.get_node("EndLabel")
+	_check(end_label.visible and end_label.text.contains("VICTORY"), "HUD 显示胜利遮罩")
+	var frozen_time := GameState.match_time
+	await get_tree().create_timer(0.3).timeout
+	_check(is_equal_approx(GameState.match_time, frozen_time), "结算后计时停止")
+
+	# --- 失败路径：己方水晶被拆 ---
+	get_tree().paused = false
+	GameState.phase = GameState.Phase.RUNNING
+	GameState.result = GameState.Result.NONE
+	blue_mid_t1.health.take_damage(9999.0)
+	blue_mid_t2.health.take_damage(9999.0)
+	_check(not blue_crystal.is_protected(), "我方水晶在被拆双塔后也会解锁")
+	blue_crystal.health.take_damage(9999.0)
+	await _wait_process_frames(2)
+	_check(GameState.result == GameState.Result.LOSE, "己方水晶被拆判负")
+	_check(end_label.text.contains("DEFEAT"), "HUD 显示失败遮罩")
+	get_tree().paused = false
+	Events.damage_blocked.disconnect(on_blocked)
+
+## 只让指定的一座塔工作（null = 全部关掉），其余塔停掉物理帧，保证测试互不干扰
+func _only_tower(active: Tower) -> void:
+	for node in get_tree().get_nodes_in_group("towers"):
+		var tower := node as Tower
+		tower.set_physics_process(tower == active)
+
+func _camera_of(player: PlayerController) -> Camera3D:
+	return player.get_node("Head/Camera3D") as Camera3D
 
 ## 开一枪并等到下一物理帧（射线结果在物理帧内产生）
 func _fire(weapon: HitscanWeapon) -> void:

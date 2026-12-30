@@ -61,6 +61,7 @@ var _respawn_left := 0.0
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	add_to_group("units")
 	_spawn_transform = global_transform
 	_yaw_input = rotation.y
 	_pitch_input = head.rotation.x
@@ -151,6 +152,13 @@ func take_hit(amount: float, from_position: Vector3 = Vector3.INF) -> void:
 
 func is_dead() -> bool:
 	return _dead
+
+## 塔 / 小兵索敌用的统一接口（配合 TargetSelector）。
+func get_team() -> int:
+	return Team.BLUE
+
+func is_alive() -> bool:
+	return not _dead
 
 func _on_died(_source: Node) -> void:
 	_dead = true
