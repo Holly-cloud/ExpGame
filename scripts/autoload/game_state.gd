@@ -1,13 +1,15 @@
 extends Node
 ## 全局比赛状态（Autoload: GameState）。
-## 阶段 0 只负责三件事：比赛是否在跑、计时、暂停 / 重开。
-## 阶段 1 起在这里加水晶引用、塔数、胜负判定（见技术方案 5.2 节）。
+## 阶段 1 只负责：比赛是否在跑、计时、暂停 / 重开、死亡次数。
+## 水晶引用、塔数、胜负判定留到阶段 2（见技术方案 5.2 节）。
 
 enum Phase { IDLE, RUNNING, ENDED }
 
 var phase: Phase = Phase.IDLE
 ## 本局进行时长（秒），暂停时不增长。
 var match_time := 0.0
+## 本局死了几次（HUD 死亡遮罩显示用）。
+var deaths := 0
 
 func _ready() -> void:
 	# 暂停时本节点仍然要能收输入（Esc 继续、回车重开）
@@ -21,6 +23,10 @@ func _process(delta: float) -> void:
 func start_match() -> void:
 	phase = Phase.RUNNING
 	match_time = 0.0
+	deaths = 0
+
+func add_death() -> void:
+	deaths += 1
 
 ## 暂停 = 冻结场景 + 释放鼠标；继续 = 反过来。
 func set_paused(paused: bool) -> void:

@@ -1,7 +1,8 @@
 class_name Hud
 extends Control
-## 最小 HUD：准星 / 命中标记 / 玩家血量条 / 弹药 / 暂停提示。
+## 最小 HUD：准星 / 命中标记 / 血量 / 弹药 / 换弹进度 / 受击红晕 / 低血量 / 死亡倒计时 / 暂停。
 ## 只订阅 Events，不持有任何玩法对象引用——删掉这个节点游戏照样跑。
+## 阶段 1 新增：准星随连射扩散张开、受击方向指示、低血量闪烁、死亡遮罩与复活倒计时。
 
 ## 准星四根线离中心的距离与长度（像素）。
 const CROSS_GAP := 7.0
@@ -9,17 +10,33 @@ const CROSS_LEN := 9.0
 ## 命中 / 击杀标记的显示时长（秒）。
 const HIT_TIME := 0.12
 const KILL_TIME := 0.35
+## 受击红晕时长（秒）。
+const DAMAGE_TIME := 0.45
+## 低血量阈值（占总血量比例）。
+const LOW_HP_RATIO := 0.3
+## 准星扩散换算：每度散布张开多少像素。
+const SPREAD_PX_PER_DEG := 6.0
 
 var _hp := 0.0
 var _hp_max := 0.0
 var _ammo_text := "--"
 var _hit_until := 0.0
 var _kill_until := 0.0
+var _damage_until := 0.0
+var _damage_dir := Vector3.ZERO
+var _spread := 0.0
+var _reload_ends_at := 0.0
+var _reload_duration := 0.0
+var _dead := false
+var _respawn_left := 0.0
+var _deaths := 0
 
 @onready var _hp_label: Label = $HpLabel
 @onready var _ammo_label: Label = $AmmoLabel
 @onready var _hint_label: Label = $HintLabel
 @onready var _pause_label: Label = $PauseLabel
+@onready var _reload_label: Label = $ReloadLabel
+@onready var _death_label: Label = $DeathLabel
 
 func _ready() -> void:
 	# 暂停时 HUD 仍要刷新，否则暂停提示框永远不会出现
@@ -28,18 +45,39 @@ func _ready() -> void:
 	Events.player_ammo_changed.connect(_on_ammo_changed)
 	Events.hit_confirmed.connect(_on_hit_confirmed)
 	Events.unit_died.connect(_on_unit_died)
+	Events.player_damaged.connect(_on_player_damaged)
+	Events.player_died.connect(_on_player_died)
+	Events.player_respawned.connect(_on_player_respawned)
+	Events.spread_changed.connect(_on_spread_changed)
+	Events.reload_started.connect(_on_reload_started)
+	Events.reload_finished.connect(_on_reload_finished)
 	_refresh_labels()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_pause_label.visible = get_tree().paused
-	_hint_label.visible = not get_tree().paused
+	_hint_label.visible = not get_tree().paused and not _dead
+	if _dead:
+		_respawn_left = maxf(_respawn_left - delta, 0.0)
+		_death_label.text = "YOU DIED\nrespawning in %.1fs\ndeaths: %d" % [_respawn_left, _deaths]
+	_death_label.visible = _dead
+
+	var reloading := _now() < _reload_ends_at
+	_reload_label.visible = reloading
+	if reloading:
+		var progress := 1.0 - (_reload_ends_at - _now()) / maxf(_reload_duration, 0.01)
+		_reload_label.text = "RELOADING  %d%%" % roundi(clampf(progress, 0.0, 1.0) * 100.0)
 	queue_redraw()
 
 func _draw() -> void:
+	if _dead:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.35, 0.02, 0.02, 0.55))
+	_draw_damage()
 	_draw_crosshair()
 	_draw_health_bar()
 
 func _draw_crosshair() -> void:
+	if _dead:
+		return
 	var center := size * 0.5
 	var color := Color(1.0, 1.0, 1.0, 0.85)
 	if _now() < _kill_until:
@@ -47,8 +85,9 @@ func _draw_crosshair() -> void:
 	elif _now() < _hit_until:
 		color = Color(1.0, 0.82, 0.4)
 
-	var gap := CROSS_GAP
-	var tip := CROSS_GAP + CROSS_LEN
+	# 连射扩散时准星张开，停火自己收回
+	var gap := CROSS_GAP + clampf(_spread * SPREAD_PX_PER_DEG, 0.0, 40.0)
+	var tip := gap + CROSS_LEN
 	draw_line(center + Vector2(gap, 0.0), center + Vector2(tip, 0.0), color, 2.0)
 	draw_line(center + Vector2(-gap, 0.0), center + Vector2(-tip, 0.0), color, 2.0)
 	draw_line(center + Vector2(0.0, gap), center + Vector2(0.0, tip), color, 2.0)
@@ -61,6 +100,34 @@ func _draw_crosshair() -> void:
 		draw_line(center + Vector2(-d, -d), center + Vector2(d, d), color, 2.0)
 		draw_line(center + Vector2(-d, d), center + Vector2(d, -d), color, 2.0)
 
+## 受击反馈：屏幕边缘红晕 + 伤害来源方向的红色弧（来源未知时画整圈）。
+func _draw_damage() -> void:
+	var left := _damage_until - _now()
+	if left <= 0.0:
+		return
+	var alpha := clampf(left / DAMAGE_TIME, 0.0, 1.0)
+	# 一圈一圈往内叠，做出从屏幕边缘往里淡出的红晕
+	var steps := 10
+	var thickness := 14.0
+	for i in steps:
+		var fade := 1.0 - float(i) / float(steps)
+		var color := Color(0.78, 0.08, 0.08, alpha * 0.16 * fade)
+		var offset := float(i) * thickness
+		var inner := size.y - offset * 2.0 - thickness * 2.0
+		draw_rect(Rect2(offset, offset, size.x - offset * 2.0, thickness), color)
+		draw_rect(Rect2(offset, size.y - offset - thickness, size.x - offset * 2.0, thickness), color)
+		draw_rect(Rect2(offset, offset + thickness, thickness, inner), color)
+		draw_rect(Rect2(size.x - offset - thickness, offset + thickness, thickness, inner), color)
+
+	var line_color := Color(1.0, 0.25, 0.2, alpha)
+	if _damage_dir.length_squared() > 0.0001:
+		var screen_dir := Vector2(_damage_dir.x, _damage_dir.z).normalized()
+		var angle := screen_dir.angle()
+		var spot := size * 0.5 + screen_dir * 150.0
+		draw_arc(spot, 46.0, angle - 0.5, angle + 0.5, 16, line_color, 6.0)
+	else:
+		draw_arc(size * 0.5, 150.0, 0.0, TAU, 48, line_color, 4.0)
+
 func _draw_health_bar() -> void:
 	var rect := Rect2(44.0, size.y - 96.0, 320.0, 14.0)
 	draw_rect(Rect2(rect.position - Vector2(2.0, 2.0), rect.size + Vector2(4.0, 4.0)), Color(0.0, 0.0, 0.0, 0.5))
@@ -69,7 +136,12 @@ func _draw_health_bar() -> void:
 	var ratio := 0.0 if _hp_max <= 0.0 else clampf(_hp / _hp_max, 0.0, 1.0)
 	# 血少偏红、血多偏绿
 	var fill := Color(0.92, 0.32, 0.27).lerp(Color(0.38, 0.82, 0.45), ratio)
+	if is_low_health() and int(_now() * 6.0) % 2 == 0:
+		fill = fill.lightened(0.35)   # 低血量时血条一闪一闪
 	draw_rect(Rect2(rect.position, Vector2(rect.size.x * ratio, rect.size.y)), fill)
+
+func is_low_health() -> bool:
+	return _hp_max > 0.0 and _hp / _hp_max <= LOW_HP_RATIO and _hp > 0.0
 
 func _on_health_changed(current: float, maximum: float) -> void:
 	_hp = current
@@ -87,9 +159,40 @@ func _on_hit_confirmed(hit: bool) -> void:
 func _on_unit_died(_unit: Node, _team: int) -> void:
 	_kill_until = _now() + KILL_TIME
 
+func _on_player_damaged(_amount: float, local_dir: Vector3) -> void:
+	_damage_until = _now() + DAMAGE_TIME
+	_damage_dir = local_dir
+
+func _on_player_died(_delay: float, deaths: int) -> void:
+	_dead = true
+	_deaths = deaths
+	_respawn_left = _delay
+	_reload_ends_at = 0.0
+
+func _on_player_respawned() -> void:
+	_dead = false
+	_damage_until = 0.0
+	_damage_dir = Vector3.ZERO
+
+func _on_spread_changed(spread_deg: float) -> void:
+	_spread = spread_deg
+
+func _on_reload_started(duration: float) -> void:
+	_reload_duration = duration
+	_reload_ends_at = _now() + duration
+
+func _on_reload_finished() -> void:
+	_reload_ends_at = 0.0
+
 func _refresh_labels() -> void:
 	_hp_label.text = "HP  %d / %d" % [roundi(_hp), roundi(_hp_max)]
 	_ammo_label.text = _ammo_text
+	# 低血量：血量数字变红并闪烁
+	if is_low_health():
+		var blink := 0.55 + 0.45 * absf(sin(_now() * 5.0))
+		_hp_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3, blink))
+	else:
+		_hp_label.add_theme_color_override("font_color", Color(0.93, 0.96, 1.0, 1.0))
 
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0

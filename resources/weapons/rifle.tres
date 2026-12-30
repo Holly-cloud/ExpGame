@@ -11,3 +11,6 @@ half_damage_range = 60.0
 spread_deg = 0.8
 mag_size = 30
 reload_time = 2.0
+bloom_per_shot = 0.45
+max_bloom_deg = 1.6
+bloom_recover_per_sec = 2.5

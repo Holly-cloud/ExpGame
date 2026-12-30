@@ -13,7 +13,23 @@ signal player_health_changed(current: float, maximum: float)
 ## 玩家弹药变化（HUD 用）。current = 弹匣内剩余，size = 弹匣容量。
 signal player_ammo_changed(current: int, size: int)
 
+## 玩家被打了（HUD 受击红晕用）。local_dir = 伤害来源方向（玩家本地坐标，零向量 = 来源未知）。
+signal player_damaged(amount: float, local_dir: Vector3)
+## 玩家死亡，delay 秒后在出生点复活（HUD 死亡遮罩用）。
+signal player_died(delay: float, deaths: int)
+## 玩家复活。
+signal player_respawned()
+
 ## 一次射击是否命中了有效目标（HUD 命中标记用）。
 signal hit_confirmed(hit: bool)
 ## 请求画一条弹道线：from -> to，hit 表示是否命中目标。
 signal tracer_requested(from: Vector3, to: Vector3, hit: bool)
+
+## 开了一枪（HUD / 后坐力用）。spread_deg = 这一枪的总散布角。
+signal weapon_fired(spread_deg: float)
+## 当前总散布变化（连射扩散回落时 HUD 准星要跟着收）。
+signal spread_changed(spread_deg: float)
+## 换弹开始，duration 秒后结束（HUD 换弹进度用）。
+signal reload_started(duration: float)
+## 换弹结束。
+signal reload_finished()

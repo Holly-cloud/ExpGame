@@ -1,7 +1,7 @@
 extends Node
 ## 无头冒烟测试（不属于游戏本体，不参与正常游玩）。
 ## 运行：godot --headless --path . res://tests/smoke_test.tscn
-## 它把一局 match.tscn 跑起来，用真实射线去打靶子，验证阶段 0 的验收点。
+## 它把一局 match.tscn 跑起来，用真实射线和真实输入动作验证阶段 1 的验收点。
 
 var _checks := 0
 var _failures: Array[String] = []
@@ -21,12 +21,12 @@ func _ready() -> void:
 func _run_all() -> void:
 	var match_scene: Node = load("res://scenes/match/match.tscn").instantiate()
 	add_child(match_scene)
-	# 让玩家落地、让 _ready 全部跑完（含 HUD 连接信号）
 	for i in 20:
 		await get_tree().physics_frame
 
 	var player: PlayerController = match_scene.get_node("Player")
 	var camera: Camera3D = player.get_node("Head/Camera3D")
+	var head: Node3D = player.get_node("Head")
 	var weapon: HitscanWeapon = player.get_node("Head/Camera3D/Rifle")
 	var hud: Hud = match_scene.get_node("UI/HUD")
 	var target: DummyTarget = match_scene.get_node("Targets/TargetA")
@@ -39,31 +39,89 @@ func _run_all() -> void:
 	_check(hud.get_node("HpLabel").text.contains("1000"), "HUD 收到初始血量（%s）" % hud.get_node("HpLabel").text)
 	_check(GameState.phase == GameState.Phase.RUNNING, "比赛进入 RUNNING 状态")
 
-	# --- 0) 移动与跳跃（用真实输入动作驱动） ---
+	await _check_movement(player)
+	await _check_jump(player, head)
+	await _check_recoil(player, head, weapon, camera)
+
+	# 瞄准测试需要稳定视角：关掉玩家物理（含后坐力），并把后坐力参数清零
+	player.recoil_pitch_deg = 0.0
+	player.recoil_yaw_deg = 0.0
+	player.set_physics_process(false)
+	player.set_process_unhandled_input(false)
+
+	await _check_shooting(camera, weapon, target, target_health, target_hitbox)
+	await _check_reload(weapon, hud)
+	await _check_spread(weapon)
+
+	# 受击 / 死亡 / 复活要让物理帧跑起来（复活倒计时在 _physics_process 里）
+	player.set_physics_process(true)
+	player.set_process_unhandled_input(true)
+	await _check_damage_and_death(player, hud, weapon)
+	GameState.set_paused(true)
+	_check(get_tree().paused, "Esc 暂停生效")
+	GameState.set_paused(false)
+	_check(not get_tree().paused, "继续游戏生效")
+
+## 移动：起步有加速，松键能刹车
+func _check_movement(player: PlayerController) -> void:
 	var start_pos := player.global_position
 	Input.action_press("move_forward")
 	for i in 30:
 		await get_tree().physics_frame
-	Input.action_release("move_forward")
 	var walked := player.global_position.distance_to(start_pos)
 	_check(walked > 1.5, "按 W 能往前走（30 帧位移 %.2fm）" % walked)
+	_check(player.velocity.length() > 5.0, "跑起来后水平速度接近设定值（%.2f m/s）" % player.velocity.length())
 
+	Input.action_release("move_forward")
+	for i in 12:
+		await get_tree().physics_frame
+	var speed_after := Vector2(player.velocity.x, player.velocity.z).length()
+	_check(speed_after < 1.2, "松键后 0.2 秒内刹住（残余速度 %.2f m/s）" % speed_after)
+
+## 跳跃：按住跳得高，轻点只是小跳（跳跃截断）
+func _check_jump(player: PlayerController, head: Node3D) -> void:
 	var ground_y := player.global_position.y
+	Input.action_press("jump")
+	var apex := 0.0
+	for i in 40:
+		await get_tree().physics_frame
+		apex = maxf(apex, player.global_position.y - ground_y)
+	Input.action_release("jump")
+	for i in 30:
+		await get_tree().physics_frame
+	_check(apex > 0.5, "按住空格跳起高度 %.2fm" % apex)
+	_check(player.is_on_floor(), "跳完能落回地面")
+
+	# 轻点：一帧就松键，跳跃被截断
+	ground_y = player.global_position.y
 	Input.action_press("jump")
 	await get_tree().physics_frame
 	Input.action_release("jump")
-	for i in 6:
+	var tap_apex := 0.0
+	for i in 40:
 		await get_tree().physics_frame
-	_check(player.global_position.y > ground_y + 0.2, "空格能起跳（离地 %.2fm）" % (player.global_position.y - ground_y))
-	for i in 60:
+		tap_apex = maxf(tap_apex, player.global_position.y - ground_y)
+	_check(tap_apex < apex * 0.8, "轻点空格是小跳（%.2fm < 按住 %.2fm）" % [tap_apex, apex])
+	_check(is_equal_approx(head.rotation.x, 0.0) or absf(head.rotation.x) < 0.01, "跳完俯仰角没被带偏（%.3f rad）" % head.rotation.x)
+
+## 后坐力：开枪抬视角，停火自动回正
+func _check_recoil(player: PlayerController, head: Node3D, weapon: HitscanWeapon, camera: Camera3D) -> void:
+	player.recoil_pitch_deg = 1.0
+	player.recoil_yaw_deg = 0.0
+	# 朝天上打，别把靶子算进后面的命中测试
+	camera.look_at(camera.global_position + Vector3(0.0, 40.0, 0.0), Vector3.FORWARD)
+	var before := head.rotation.x
+	await _fire(weapon)
+	var kicked := head.rotation.x - before
+	_check(kicked > deg_to_rad(0.5), "开枪把视角往上抬（%.2f 度）" % rad_to_deg(kicked))
+	for i in 50:
 		await get_tree().physics_frame
-	_check(player.is_on_floor(), "跳完能落回地面")
+	var left := absf(head.rotation.x - before)
+	_check(left < deg_to_rad(0.1), "停火后视角自动回正（残余 %.3f 度）" % rad_to_deg(left))
 
-	# 冻结玩家移动，保证瞄准稳定
-	player.set_physics_process(false)
-	player.set_process_unhandled_input(false)
-
-	# --- 1) 命中判定：25 伤害 / 4 发击毁 / 弹药递减 ---
+## 射击：命中判定 / 伤害 / 击毁 / 复位 / 打墙
+func _check_shooting(camera: Camera3D, weapon: HitscanWeapon, target: DummyTarget,
+		target_health: Health, target_hitbox: Hitbox) -> void:
 	camera.global_position = Vector3(60, 1.6, 12)
 	camera.look_at(Vector3(60, 1.2, 22), Vector3.UP)
 	var ammo_before := weapon.ammo
@@ -85,12 +143,10 @@ func _run_all() -> void:
 	await get_tree().physics_frame
 	_check(target_hitbox.collision_layer == 0, "被击毁的靶子已从射线检测层摘掉")
 
-	# 击毁后 2 秒复位
 	await get_tree().create_timer(2.3).timeout
 	_check(target_health.current == target_health.max_hp, "靶子 %0.0f 秒后满血复位" % target.respawn_delay)
 	_check(target_hitbox.collision_layer == 16, "复位的靶子重新回到射线检测层")
 
-	# --- 2) 打墙只有弹道线、没有伤害 ---
 	var damage_events := [0]
 	var hit_flags := []
 	var on_damage := func(_t: Node, _a: float, _s: Node) -> void:
@@ -105,11 +161,10 @@ func _run_all() -> void:
 	await _fire(weapon)
 	_check(damage_events[0] == 0, "打墙不产生伤害事件")
 	_check(hit_flags.size() == 1 and hit_flags[0] == false, "打墙时 hit_confirmed = false")
-
 	Events.damage_dealt.disconnect(on_damage)
 	Events.hit_confirmed.disconnect(on_hit)
 
-	# --- 3) 射速上限：同一帧连点只出一发 ---
+	# 射速上限
 	await get_tree().create_timer(0.2).timeout
 	var ammo_check := weapon.ammo
 	weapon.try_fire()
@@ -117,30 +172,100 @@ func _run_all() -> void:
 	weapon.try_fire()
 	_check(weapon.ammo == ammo_check - 1, "同一帧连点 3 次只射出 1 发（%.0f RPM 限制生效）" % weapon.stats.rpm)
 
-	# --- 4) 换弹 ---
-	ammo_check = weapon.ammo
-	weapon.start_reload()
-	_check(weapon.is_reloading(), "换弹开始")
-	await get_tree().create_timer(weapon.stats.reload_time + 0.2).timeout
-	_check(weapon.ammo == weapon.stats.mag_size, "换弹结束弹匣补满（%d -> %d）" % [ammo_check, weapon.ammo])
-
-	# --- 5) 距离衰减（纯数值） ---
+	# 距离衰减（纯数值）
 	var stats: WeaponStats = weapon.stats
 	_check(is_equal_approx(stats.damage_at_distance(20.0), 25.0), "20m 内满伤 25")
 	_check(is_equal_approx(stats.damage_at_distance(45.0), 12.5), "45m 伤害衰减为 12.5")
 	_check(is_equal_approx(stats.damage_at_distance(70.0), 0.0), "70m 外无伤害")
 
-	# --- 6) 暂停 / 继续 ---
-	GameState.set_paused(true)
-	_check(get_tree().paused, "Esc 暂停生效")
-	GameState.set_paused(false)
-	_check(not get_tree().paused, "继续游戏生效")
+## 换弹：HUD 能看到进度，结束后补满并收起提示
+func _check_reload(weapon: HitscanWeapon, hud: Hud) -> void:
+	var ammo_check := weapon.ammo
+	weapon.start_reload()
+	_check(weapon.is_reloading(), "换弹开始")
+	await _wait_process_frames(2)
+	var reload_label: Label = hud.get_node("ReloadLabel")
+	_check(reload_label.visible and reload_label.text.contains("%"), "HUD 显示换弹进度（%s）" % reload_label.text)
+	await get_tree().create_timer(weapon.stats.reload_time + 0.2).timeout
+	_check(weapon.ammo == weapon.stats.mag_size, "换弹结束弹匣补满（%d -> %d）" % [ammo_check, weapon.ammo])
+	await _wait_process_frames(2)
+	_check(not reload_label.visible, "换弹结束后 HUD 收起进度提示")
+
+## 连射扩散：越打越散，停火自己收回
+func _check_spread(weapon: HitscanWeapon) -> void:
+	var base := weapon.stats.spread_deg
+	_check(is_equal_approx(weapon.current_spread_deg(), base), "首发按基础散布走（%.2f 度）" % weapon.current_spread_deg())
+	for i in 4:
+		await _fire(weapon)
+	var bloomed := weapon.current_spread_deg()
+	_check(bloomed > base + 0.5, "连射 4 发后扩散涨到 %.2f 度" % bloomed)
+	await get_tree().create_timer(1.2).timeout
+	var recovered := weapon.current_spread_deg()
+	_check(absf(recovered - base) < 0.05, "停火 1.2 秒扩散收回（%.2f 度）" % recovered)
+
+## 受击 / 低血量 / 死亡 / 复活
+func _check_damage_and_death(player: PlayerController, hud: Hud, weapon: HitscanWeapon) -> void:
+	var damage_log := []
+	var on_damaged := func(amount: float, dir: Vector3) -> void:
+		damage_log.append([amount, dir])
+	Events.player_damaged.connect(on_damaged)
+
+	# 正前方 10m 来的伤害：本地坐标里应该是 -Z
+	player.take_hit(300.0, player.global_position + Vector3(0, 0, 10))
+	_check(is_equal_approx(player.get_node("Health").current, 700.0), "玩家受击后血量 1000 -> %.0f" % player.get_node("Health").current)
+	_check(not damage_log.is_empty() and is_equal_approx(damage_log[0][1].z, -1.0), "受击事件带来源方向（正前方）")
+	_check(hud.get_node("HpLabel").text.contains("700"), "HUD 血量同步（%s）" % hud.get_node("HpLabel").text)
+
+	player.take_hit(500.0)
+	_check(hud.is_low_health(), "血量低于 30% 时 HUD 进入低血量状态")
+
+	# 死亡：设短复活时间，验证流程而不是干等 8 秒
+	var died_log := []
+	var on_died := func(delay: float, deaths: int) -> void:
+		died_log.append([delay, deaths])
+	Events.player_died.connect(on_died)
+	player.respawn_delay = 0.4
+	player.take_hit(500.0)
+	_check(player.is_dead(), "血量归零后玩家进入死亡状态")
+	_check(not died_log.is_empty() and died_log[0][1] == 1, "死亡事件带死亡次数（%d）" % (died_log[0][1] if not died_log.is_empty() else -1))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var death_label: Label = hud.get_node("DeathLabel")
+	_check(death_label.visible and death_label.text.contains("respawning"), "HUD 显示死亡遮罩与复活倒计时")
+
+	# 死亡期间不能动、不能开火
+	var ammo_before := weapon.ammo
+	var pos_before := player.global_position
+	Input.action_press("move_forward")
+	Input.action_press("fire")
+	for i in 12:
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	Input.action_release("fire")
+	_check(player.global_position.distance_to(pos_before) < 0.1, "死亡期间无法移动")
+	_check(weapon.ammo == ammo_before, "死亡期间无法开火")
+
+	await get_tree().create_timer(0.8).timeout
+	_check(not player.is_dead(), "到时间自动复活")
+	_check(is_equal_approx(player.get_node("Health").current, 1000.0), "复活后满血")
+	_check(player.global_position.distance_to(Vector3(60, 0, 10)) < 0.5, "复活回到出生点（%s）" % player.global_position)
+	_check(weapon.ammo == weapon.stats.mag_size, "复活后弹匣补满")
+	await _wait_process_frames(2)
+	_check(not death_label.visible, "复活后死亡遮罩收起")
+
+	Events.player_damaged.disconnect(on_damaged)
+	Events.player_died.disconnect(on_died)
 
 ## 开一枪并等到下一物理帧（射线结果在物理帧内产生）
 func _fire(weapon: HitscanWeapon) -> void:
 	await get_tree().create_timer(weapon.stats.fire_interval() + 0.02).timeout
 	weapon.try_fire()
 	await get_tree().physics_frame
+
+## 等若干个渲染帧：HUD 的标签是在 _process 里刷新的，信号发完要等它跑一轮
+func _wait_process_frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
 
 func _check(condition: bool, label: String) -> void:
 	_checks += 1
