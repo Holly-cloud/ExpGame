@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/actors/player_controller.gd" id="1_oomub"]
+[ext_resource type="Script" path="res://scripts/actors/player.gd" id="1_oomub"]
 [ext_resource type="PackedScene" path="res://scenes/combat/rifle.tscn" id="2_8y416"]
 [ext_resource type="Script" path="res://scripts/components/health.gd" id="5_0w4p8"]
 

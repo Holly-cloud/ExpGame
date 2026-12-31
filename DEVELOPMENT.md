@@ -124,7 +124,7 @@ scripts/components/hourglass.gd     沙漏组件：只管一段固定时长的�
 scripts/combat/weapon_stats.gd  武器数值 Resource（含连射扩散）
 scripts/combat/rifle.gd 瞬时射线武器（射速、弹药、换弹、散布、连射扩散、准星探测）
 scripts/combat/tracer.gd      弹道线可视化（零资产）
-scripts/actors/player_controller.gd 第一人称移动 / 跳跃 / 视角 / 开火 / 后坐力 / 受击 / 死亡复活
+scripts/actors/player.gd 第一人称移动 / 跳跃 / 视角 / 开火 / 后坐力 / 受击 / 死亡复活
 scripts/actors/dummy_target.gd 靶子：闪白、击毁、复位（加入 `dummies` 组供 HUD 识别）
 scripts/world/map.gd  三路地图数据表 + 几何生成
 scripts/world/tower.gd        防御塔行为：索敌、射程、开火、被摧毁
@@ -144,7 +144,7 @@ docs/screenshots/             各阶段截图；`48_*.png` 是 4.8 重写实拍�
 
 | 想改什么 | 改哪里 |
 | --- | --- |
-| 移动速度 / 地面加速 / 刹车 / 空中加速 / 跳跃 / 重力 / 鼠标灵敏度 / 俯仰上限 | `scenes/actors/player.tscn` → `Player` 检查器（`player_controller.gd` 的 `@export`） |
+| 移动速度 / 地面加速 / 刹车 / 空中加速 / 跳跃 / 重力 / 鼠标灵敏度 / 俯仰上限 | `scenes/actors/player.tscn` → `Player` 检查器（`player.gd` 的 `@export`） |
 | 土狼时间 / 跳跃缓冲 / 跳跃截断（短按小跳） | 同上 |
 | 后坐力：每发上抬 / 左右随机 / 回正速度 | 同上 |
 | 复活时间 / 训练自伤伤害 | 同上 |

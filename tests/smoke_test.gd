@@ -10,7 +10,7 @@ const Health = preload("res://scripts/components/health.gd")
 const Hitbox = preload("res://scripts/components/hitbox.gd")
 const Tower = preload("res://scripts/world/tower.gd")
 const Crystal = preload("res://scripts/world/crystal.gd")
-const PlayerController = preload("res://scripts/actors/player_controller.gd")
+const Player = preload("res://scripts/actors/player.gd")
 const DummyTarget = preload("res://scripts/actors/dummy_target.gd")
 const Rifle = preload("res://scripts/combat/rifle.gd")
 const Hourglass = preload("res://scripts/components/hourglass.gd")
@@ -44,7 +44,7 @@ func _run_all() -> void:
 	for i in 20:
 		await get_tree().physics_frame
 
-	var player: PlayerController = match_scene.get_node("Player")
+	var player: Player = match_scene.get_node("Player")
 	var camera: Camera3D = player.get_node("Head/Camera3D")
 	var head: Node3D = player.get_node("Head")
 	var weapon: Rifle = player.get_node("Head/Camera3D/Rifle")
@@ -131,7 +131,7 @@ func _check_assets_load() -> void:
 		"res://scripts/combat/weapon_stats.gd",
 		"res://scripts/combat/rifle.gd",
 		"res://scripts/combat/tracer.gd",
-		"res://scripts/actors/player_controller.gd",
+		"res://scripts/actors/player.gd",
 		"res://scripts/actors/dummy_target.gd",
 		"res://scripts/world/map.gd",
 		"res://scripts/world/tower.gd",
@@ -178,7 +178,7 @@ func _check_assets_load() -> void:
 		main_instance.free()
 
 ## 移动：起步有加速，松键能刹车
-func _check_movement(player: PlayerController) -> void:
+func _check_movement(player: Player) -> void:
 	var start_pos := player.global_position
 	Input.action_press("move_forward")
 	for i in 30:
@@ -194,7 +194,7 @@ func _check_movement(player: PlayerController) -> void:
 	_check(speed_after < 1.2, "松键后 0.2 秒内刹住（残余速度 %.2f m/s）" % speed_after)
 
 ## 跳跃：按住跳得高，轻点只是小跳（跳跃截断）
-func _check_jump(player: PlayerController, head: Node3D) -> void:
+func _check_jump(player: Player, head: Node3D) -> void:
 	var ground_y := player.global_position.y
 	Input.action_press("jump")
 	var apex := 0.0
@@ -220,7 +220,7 @@ func _check_jump(player: PlayerController, head: Node3D) -> void:
 	_check(is_equal_approx(head.rotation.x, 0.0) or absf(head.rotation.x) < 0.01, "跳完俯仰角没被带偏（%.3f rad）" % head.rotation.x)
 
 ## 后坐力：开枪抬视角，停火自动回正
-func _check_recoil(player: PlayerController, head: Node3D, weapon: Rifle, camera: Camera3D) -> void:
+func _check_recoil(player: Player, head: Node3D, weapon: Rifle, camera: Camera3D) -> void:
 	player.recoil_pitch_deg = 1.0
 	player.recoil_yaw_deg = 0.0
 	# 朝天上打，别把靶子算进后面的命中测试
@@ -450,7 +450,7 @@ func _check_spread(weapon: Rifle) -> void:
 	_check(absf(recovered - base) < 0.05, "停火 1.2 秒扩散收回（%.2f 度）" % recovered)
 
 ## 受击 / 低血量 / 死亡 / 复活
-func _check_damage_and_death(player: PlayerController, hud: Hud, weapon: Rifle) -> void:
+func _check_damage_and_death(player: Player, hud: Hud, weapon: Rifle) -> void:
 	var damage_log := []
 	var on_damaged := func(amount: float, dir: Vector3) -> void:
 		damage_log.append([amount, dir])
@@ -503,7 +503,7 @@ func _check_damage_and_death(player: PlayerController, hud: Hud, weapon: Rifle) 
 	Events.player_died.disconnect(on_died)
 
 ## 阶段 2 修复：打塔没伤害 / 分不清两边塔的阵营
-func _check_tower_readability(player: PlayerController, hud: Hud, weapon: Rifle, match_scene: Node) -> void:
+func _check_tower_readability(player: Player, hud: Hud, weapon: Rifle, match_scene: Node) -> void:
 	var structures: Node3D = match_scene.get_node("Structures")
 	# 用上路的塔做检查，不碰阶段 2 后期要按血量断言的塔
 	var red_tower: Tower = structures.get_node("Tower_Red_Top_T1")
@@ -574,7 +574,7 @@ func _check_tower_readability(player: PlayerController, hud: Hud, weapon: Rifle,
 	camera.rotation = Vector3.ZERO
 
 ## 阶段 2：三路塔 / 水晶 / 解锁 / 胜负
-func _check_structures(player: PlayerController, hud: Hud, weapon: Rifle, match_scene: Node) -> void:
+func _check_structures(player: Player, hud: Hud, weapon: Rifle, match_scene: Node) -> void:
 	var structures: Node3D = match_scene.get_node("Structures")
 	var health: Health = player.get_node("Health")
 	var towers := get_tree().get_nodes_in_group("towers")
@@ -699,7 +699,7 @@ func _only_tower(active: Tower) -> void:
 		var tower := node as Tower
 		tower.set_physics_process(tower == active)
 
-func _camera_of(player: PlayerController) -> Camera3D:
+func _camera_of(player: Player) -> Camera3D:
 	return player.get_node("Head/Camera3D") as Camera3D
 
 ## 开一枪并等到下一物理帧（射线结果在物理帧内产生）
