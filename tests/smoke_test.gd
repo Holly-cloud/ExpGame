@@ -46,6 +46,8 @@ func _run_all() -> void:
 		await get_tree().physics_frame
 
 	var player: Player = match_scene.get_node("Player")
+	# 正式刷兵会干扰别的用例（小兵会打塔/打玩家）：测试里先关掉，需要时手动 advance()
+	match_scene.get_node("MinionSpawner").enabled = false
 	var camera: Camera3D = player.get_node("Head/Camera3D")
 	var head: Node3D = player.get_node("Head")
 	var weapon: Rifle = player.get_node("Head/Camera3D/Rifle")
@@ -84,6 +86,7 @@ func _run_all() -> void:
 	await _check_damage_boost(player, weapon, hud, match_scene)
 	await _check_minion_walk(match_scene)
 	await _check_minion_fight(match_scene, player, weapon)
+	await _check_minion_spawn(match_scene)
 	await _check_tower_readability(player, hud, weapon, match_scene)
 	await _check_structures(player, hud, weapon, match_scene)
 	GameState.set_paused(true)
@@ -478,6 +481,67 @@ func _spawn_minion(match_scene: Node, team: int, x: float, z: float, stats: Mini
 	match_scene.add_child(minion)
 	bucket.append(minion)
 	return minion
+
+## 刷兵：0:15 首波、每 30 秒一波、3 近战 + 1 远程、三路、红方成长封顶、结算/暂停停刷
+func _check_minion_spawn(match_scene: Node) -> void:
+	var spawner: Node = match_scene.get_node("MinionSpawner")
+	spawner.enabled = true
+	spawner.current_wave = 0
+	spawner.time_to_next = 15.0
+	_check(is_equal_approx(spawner.time_to_next, 15.0), "首波定在 0:15")
+
+	spawner.advance(14.8)
+	_check(spawner.current_wave == 0, "15 秒之前不刷兵")
+	spawner.advance(0.3)
+	_check(spawner.current_wave == 1, "0:15 刷出第 1 波")
+
+	var melee_blue := 0
+	var melee_red := 0
+	var ranged_blue := 0
+	var ranged_red := 0
+	var lane_set := {}
+	for node in get_tree().get_nodes_in_group("minions"):
+		var is_melee: bool = node.stats.display_name.contains("近战")
+		if node.team == Team.BLUE:
+			melee_blue += 1 if is_melee else 0
+			ranged_blue += 0 if is_melee else 1
+		else:
+			melee_red += 1 if is_melee else 0
+			ranged_red += 0 if is_melee else 1
+		lane_set[node.lane_x] = true
+	_check(melee_blue == 9 and ranged_blue == 3, "蓝方三路共 9 近战 + 3 远程（实际 %d + %d）" % [melee_blue, ranged_blue])
+	_check(melee_red == 9 and ranged_red == 3, "红方第 1 波也是 9 近战 + 3 远程（实际 %d + %d）" % [melee_red, ranged_red])
+	_check(lane_set.size() == 3, "三路同时出兵（%d 条路）" % lane_set.size())
+
+	spawner.advance(29.8)
+	_check(spawner.current_wave == 1, "两波之间不到 30 秒不刷")
+	spawner.advance(0.3)
+	_check(spawner.current_wave == 2, "每 30 秒刷一波")
+
+	# 敌方成长：每 3 波 +1 近战，上限 +3（最多 6 近战 + 1 远程 = 7 兵）
+	_check(spawner.melee_count(Team.BLUE, 12) == 3, "蓝方每波固定 3 近战")
+	_check(spawner.melee_count(Team.RED, 3) == 3, "红方第 3 波还是 3 近战")
+	_check(spawner.melee_count(Team.RED, 4) == 4, "红方第 4 波多 1 个近战")
+	_check(spawner.melee_count(Team.RED, 7) == 5, "红方第 7 波 5 个近战")
+	_check(spawner.melee_count(Team.RED, 10) == 6, "红方第 10 波 6 个近战")
+	_check(spawner.melee_count(Team.RED, 99) == 6, "红方成长封顶（6 近战 + 1 远程）")
+
+	# 结算 / 暂停停刷
+	GameState.phase = GameState.Phase.ENDED
+	var wave_before: int = spawner.current_wave
+	_check(spawner.spawn_wave() == 0 and spawner.current_wave == wave_before, "比赛（胜负）结束后不再刷兵")
+	GameState.phase = GameState.Phase.RUNNING
+	GameState.set_paused(true)
+	_check(spawner.spawn_wave() == 0, "暂停时不刷兵")
+	GameState.set_paused(false)
+
+	# 收尾：清掉这一波小兵，把刷兵器关回关闭状态
+	for node in get_tree().get_nodes_in_group("minions"):
+		node.queue_free()
+	await get_tree().physics_frame
+	spawner.enabled = false
+	spawner.current_wave = 0
+	spawner.time_to_next = 15.0
 
 ## 小兵走路：本路中线直行、不偏、到敌方基地门口停下
 func _check_minion_walk(match_scene: Node) -> void:
