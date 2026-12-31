@@ -89,6 +89,7 @@ func _run_all() -> void:
 	await _check_minion_spawn(match_scene)
 	await _check_tower_readability(player, hud, weapon, match_scene)
 	await _check_structures(player, hud, weapon, match_scene)
+	_check_time_limit()
 	GameState.set_paused(true)
 	_check(get_tree().paused, "Esc 暂停生效")
 	GameState.set_paused(false)
@@ -542,6 +543,20 @@ func _check_minion_spawn(match_scene: Node) -> void:
 	spawner.enabled = false
 	spawner.current_wave = 0
 	spawner.time_to_next = 15.0
+
+## 15:00 硬时限：到点还没拆水晶直接判负（放最后测，它会让比赛立刻结束）
+func _check_time_limit() -> void:
+	_check(is_equal_approx(GameState.MATCH_TIME_LIMIT, 900.0), "硬时限是 15 分钟（%.0f 秒）" % GameState.MATCH_TIME_LIMIT)
+	GameState.phase = GameState.Phase.RUNNING
+	GameState.result = GameState.Result.NONE
+	GameState.match_time = GameState.MATCH_TIME_LIMIT - 0.5
+	GameState._process(0.0)
+	_check(GameState.phase == GameState.Phase.RUNNING, "14:59.5 还没到点，比赛继续")
+	GameState.match_time = GameState.MATCH_TIME_LIMIT
+	GameState._process(0.0)
+	_check(GameState.phase == GameState.Phase.ENDED, "到 15:00 比赛直接结束")
+	_check(GameState.result == GameState.Result.LOSE, "超时未拆掉敌方水晶判负")
+	_check(is_equal_approx(GameState.final_time, 900.0), "结算用时记的是 15:00（%.0f 秒）" % GameState.final_time)
 
 ## 小兵走路：本路中线直行、不偏、到敌方基地门口停下
 func _check_minion_walk(match_scene: Node) -> void:

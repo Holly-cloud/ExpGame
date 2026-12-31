@@ -8,6 +8,9 @@ const Team = preload("res://scripts/components/team.gd")
 enum Phase { IDLE, RUNNING, ENDED }
 enum Result { NONE, WIN, LOSE }
 
+## 一局硬时限（秒）：15 分钟。到点还没拆掉敌方水晶就判负，接现有的胜负结算。
+const MATCH_TIME_LIMIT := 900.0
+
 var phase: Phase = Phase.IDLE
 var result: Result = Result.NONE
 ## 本局进行时长（秒），暂停时不增长。
@@ -28,8 +31,12 @@ func _ready() -> void:
 	start_match()
 
 func _process(delta: float) -> void:
-	if phase == Phase.RUNNING and not get_tree().paused:
-		match_time += delta
+	if phase != Phase.RUNNING or get_tree().paused:
+		return
+	match_time += delta
+	# 硬时限：15 分钟没拆掉敌方水晶就判负（设计稿 6 节）
+	if match_time >= MATCH_TIME_LIMIT:
+		finish_match(false)
 
 func start_match() -> void:
 	phase = Phase.RUNNING
