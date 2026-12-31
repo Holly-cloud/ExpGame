@@ -122,6 +122,137 @@ godot --headless --path . res://tests/smoke_test.tscn
 - 死亡直接移除，不给金币/经验；塔优先打小兵（`TargetPicker` 里 `minions` 组优先）。
 - 暂停或比赛结束后立刻停刷。
 
+## §3.3 功能与可见性总表
+
+| 系统/功能 | 入口（去哪找） | 预期（看到什么算正常） | 开发者怎么查 | 测试/验收 | 状态/备注 |
+| --- | --- | --- | --- | --- | --- |
+| 移动 · 前后左右与刹车 | `WASD` | 按住能走、松键立刻停住，画面不抖 | `scripts/actors/player.gd` 的 `@export_group("移动")` | `_check_movement` | 已可见；顶部操作行漏写 `WASD`（缺口 9） |
+| 移动 · 跳跃 / 小跳 / 落地缓冲 | `Space` | 按住跳得高、轻点是小跳、落地立刻能再跳 | `player.gd` 的 `jump_velocity` / `jump_cut` / `coyote_time` / `jump_buffer` | `_check_jump` | 已可见；操作行漏写 `Space`（缺口 9） |
+| 移动 · 视角与鼠标捕获 | 移动鼠标；切走窗口再切回 | 鼠标能转视角；失焦后光标出现，点回窗口重新被捕获，不锁死 | `player.gd` 的 `_notification` / `_sync_mouse_capture` | 手测：切窗口往返 | 已可见 |
+| 射击 · 开火 / 射速 / 弹药 | 鼠标左键；右下角弹药数字 | 每发一条弹道线，右下数字递减；连点 3 次只出去 1 发 | `scripts/combat/rifle.gd` 的 `try_fire`；`resources/weapons/rifle.tres` | `_check_shooting` | 已可见 |
+| 射击 · 命中 / 击杀反馈 | 准星（屏幕中央） | 命中准星变黄、击杀变红加 X，随后自动恢复 | `scripts/ui/hud.gd` 的 `_on_hit_confirmed` / `_on_unit_died` / `_draw_crosshair` | `_check_shooting` | 已可见 |
+| 射击 · 距离衰减 | 无 | 无预期画面（只能在 F4 读上一发距离与伤害） | `weapon_stats.gd` 的 `damage_at_distance()`；`rifle.tres` | `_check_shooting`（20m 满伤 / 45m 半伤 / 70m 无伤） | 部分可见；缺口 8 |
+| 射击 · 连射扩散 | 准星 | 连射时准星张开，停火自己收回 | `rifle.gd` 的 `_bloom`；`Events.spread_changed` | `_check_spread` | 已可见 |
+| 射击 · 后坐力 | 视角 | 开火时视角上抬，停火自动回正 | `player.gd` 的 `@export_group("后坐力")` | `_check_recoil` | 已可见 |
+| 换弹 / 沙漏 | 按 `R`，屏幕中央 | 出现 `RELOADING` 百分比，走完自动收起，弹匣回满 | `scripts/components/hourglass.gd`；`hud.gd` 的 `_on_reload_started` | `_check_reload` / `_check_hourglass_component` / `_check_reload_race` | 已可见 |
+| 受击 · 红晕与方向 | 被击中时的屏幕边缘 | 四周红晕 + 来源方向一道红弧（来源不明画整圈），约半秒淡出 | `hud.gd` 的 `_draw_damage`；`Events.player_damaged` | `_check_damage_and_death` | 已可见 |
+| 受击 · 低血量提示 | 左下血条 / `HP` 数字 | 血量剩三成以下时血条闪烁、HP 数字变红闪动 | `hud.gd` 的 `LOW_HP_RATIO` / `is_low_health` / `_refresh_labels` | 手测：按 `F1` 自伤两次 | 已可见 |
+| 死亡 / 复活 | 血量归零或按 `F2`，整屏 | 红屏 + `YOU DIED` + 复活倒计时 + `deaths: n`；之后在出生点满血、弹匣补满 | `player.gd` 的 `respawn_delay` / `_respawn`；`hud.gd` 的 `_on_player_died` | `_check_damage_and_death` | 已可见 |
+| 塔 · 敌我辨识 | 场上塔本体；准星指塔 | 整座塔蓝或红、塔顶与底座自发光；准星显示 `ENEMY`/`FRIENDLY TOWER` + 当前血量 | `scripts/world/tower.gd` 的 `BLUE_COLOR` / `RED_COLOR` / `_tint`；`hud.gd` 的 `_describe_target` | `_check_tower_readability` | 已可见 |
+| 塔 · 攻击玩家 | 走进敌方塔射程内 | 开始挨打，红晕方向来自塔，能看到塔顶射过来的弹道线 | `tower.gd` 的 `attack_range` / `_shoot` | `_check_structures` | 已可见 |
+| 塔 · 血条与摧毁 | 塔顶血条 | 血条随伤害缩短、低于三成变红；打光后血条消失、塔变灰停火、不复活 | `scripts/world/health_bar_3d.gd`；`tower.gd` 的 `_on_died` | `_check_structures` | 已可见；摧毁瞬间没有文字提示，靠视觉变化 |
+| 塔 · 索敌优先级 | 无 | 无预期画面，只能站在旁边看它打谁 | `scripts/components/target_picker.gd`；`tower.gd` 的 `_physics_process` | `_check_structures`（只覆盖塔优先打小兵） | 待补：F4 显示每座塔当前 target（缺口 6） |
+| 阵营 · 友军免伤 | 打自家塔 / 水晶时的准星 | 准星变蓝并追加 `NO DAMAGE`，目标血条不动 | `scripts/components/damage_receiver.gd`；`hud.gd` 的 `_on_friendly_fire_blocked` | `_check_structures` | 已可见 |
+| 水晶 · 护盾与解锁 | 水晶本体、准星、打上去 | 护盾时颜色发暗、准星带 `SHIELDED`、打上去弹"先拆塔"提示 | `scripts/world/crystal.gd` 的 `set_protected`；`hud.gd` 的 `_on_damage_blocked` | `_check_structures` | 部分可见：解锁瞬间没有反馈（`crystal_unlocked` 发了但没人订阅），缺口 2 |
+| 水晶 · 胜负结算 | 打爆水晶后整屏 | `VICTORY` / `DEFEAT` + 用时 + 拆塔数 + 死亡数 + `Enter to restart` | `scripts/autoload/game_state.gd` 的 `finish_match`；`hud.gd` 的 `_on_match_ended` | `_check_structures` | 已可见 |
+| 一局 15:00 硬时限 | 无（应常驻 HUD 顶部中央） | 无预期画面；现在只有结算面板里出现 `time 15:00` | `game_state.gd` 的 `MATCH_TIME_LIMIT` / `match_time` / `_process` | `_check_time_limit` | **待补**：常驻倒计时，7 条验收见缺口 1 |
+| 兵线 · 小兵本体 | 三条路上 | 小兵成队推进、遇敌停下互打；会从塔身与玩家身上穿过 | `scenes/actors/minion.tscn`；`scripts/actors/minion.gd` | `_check_minion_fight` / `_check_minion_walk` | 已可见；小兵没有血条，准星也不报它的血量（缺口 10） |
+| 兵线 · 波次节奏 | 无（应 HUD 顶部） | 无预期画面，只能数屏幕上冒了几个兵 | `scripts/world/minion_spawner.gd` 的 `time_to_next` / `FIRST_WAVE_DELAY` / `WAVE_INTERVAL` | `_check_minion_spawn` | **待补**：波次与下一波时间（缺口 3） |
+| 兵线 · 每波构成与红方成长 | 无 | 只能数兵；没有"第几波""红方多了几个" | `minion_spawner.gd` 的 `melee_count` / `BASE_MELEE` / `MAX_EXTRA_MELEE`；`resources/minions/*.tres` | `_check_minion_spawn` | 部分可见（随缺口 3 一起补） |
+| 兵线 · 小兵目标优先级 | 无 | 无预期画面 | `minion.gd` 的 `target` / `_pick_target` | `_check_minion_fight` | 待补：F4 列出每个小兵当前 target（缺口 6） |
+| 兵线 · 小兵不打水晶 / 到门口停 | 三条路尽头的敌方基地门口 | 小兵停在基地平台外，不进基地、不打水晶 | `minion_spawner.gd` 的 `GOAL_Z_*`；`minion.gd` 的 `_advance` | `_check_minion_walk` | 文档可见（§3.2 已写），屏幕不补 |
+| 兵线 · 暂停/结算后停刷 | 无 | 暂停或结算后不再冒新兵 | `minion_spawner.gd` 的 `is_spawning` | `_check_minion_spawn` | 待补：F4 显示是否在刷（缺口 7） |
+| 暂停 / 重开 | `Esc`；暂停面板 | 弹出 `PAUSED / click to resume \| Enter to restart`；左键继续、`Enter` 重开 | `game_state.gd` 的 `set_paused` / `restart_match` / `_unhandled_input` | `_run_all` 暂停两连（调 API，不模拟按键） | 已可见 |
+| 训练键 `F1` / `F2` | HUD 顶部操作行；按键 | `F1` 掉血看到红晕与低血提示；`F2` 直接进死亡与复活流程 | `player.gd` 的 `training_hit_damage` / `_unhandled_input`；`project.godot` 输入动作 | 手测：`F1` 两次看低血，`F2` 看复活 | 已可见 |
+| 调试键 `F3`（伤害 ×100） | 屏幕上方大号橙字 | `DAMAGE x100` 出现，再按消失；打靶一发即毁 | `rifle.gd` 的 `toggle_damage_boost` / `damage_multiplier`；`hud.gd` 的 `_build_boost_label` | `_check_damage_boost`（15 项） | 已可见；发布版需关掉（规范规则 6） |
+| 调试面板 `F4` | 还没有 | 无 | — | — | **待建**：直读真实状态 + 一键重开，发布版禁用，见缺口 5 |
+| HUD 整体 | 全屏叠加层 | 准星、血条、弹匣、提示行、换弹、受击、死亡遮罩、暂停、结算、护盾提示都在；删掉 `UI` 节点游戏照常跑 | `scripts/ui/hud.gd`（只订阅 `Events`）；`scenes/ui/hud.tscn` 的 10 个节点 | `_run_all` 的 HUD 断言 | 已可见 |
+| 训练靶 | 内环横廊 4 个靶子 | 打中闪白、打光消失、短暂后满血复位；准星显示靶子类型与血量 | `scripts/actors/dummy_target.gd`；`hud.gd` 的 `_describe_target` | `_check_shooting` | 已可见 |
+| 地图与三路 | 场上几何 | 灰盒地面、墙体、内环横廊；三条路一眼分得清 | `scripts/world/map.gd` 顶部常量表；`scenes/map/map.tscn` | `_check_assets_load` / 手测 | 已可见 |
+| 弹道线 | 每次开火 | 相机右下方拉一条线到命中点或射程尽头；塔开火也有 | `scripts/combat/tracer.gd`；`Events.tracer_requested` | `_check_shooting`（间接：命中/未命中分支） | 已可见 |
+| 拆塔数 / 死亡数 | 结算面板、死亡遮罩 | 结算显示拆塔数与死亡数；死亡遮罩显示累计死亡 | `game_state.gd` 的 `towers_destroyed` / `deaths` | `_check_structures` / `_check_damage_and_death` | 部分可见：局内没有计数（缺口 4） |
+
+统计：35 行数据；`已可见` 24 行、`部分可见` 4 行、`待补` 5 行、`待建` 1 行、`文档可见` 1 行。
+纯内部件（`Health` / `Hourglass` / `TargetPicker` / `DamageReceiver` / `team`）不占行，按规范归「例外」。
+
+---
+
+## §3.4 可见性缺口清单
+
+排序原则：先补"看不懂局面就会骂人"的，再补"只有开发者难受"的。
+
+### P0 · 直接影响判断局势（玩家可见）
+
+**1. 比赛倒计时（15:00 硬时限没有屏幕表现）— 最优先**
+
+现状：`GameState.match_time` 在走，到上限判负，屏幕上只有结算面板的时间。
+注意：**判负规则不动**。设计稿已定"到点直接判负"，不改成比水晶血量或比拆塔数；这里只登记"倒计时可见"这一个缺口。
+
+建议：HUD **顶部正中**常驻倒计时（`15:00` 递减），暂停时不走。
+
+最小验收 7 条：
+
+1. 开局显示满值（`15:00`）。
+2. 一局进行中每秒递减，数字不走回头路。
+3. `Esc` 暂停时停表，继续后接着走。
+4. 剩不足 1 分钟时变色（红色或闪烁），提示"要超时"。
+5. 归零只触发一次结算，不会连点出多个结算面板。
+6. 提前打爆水晶则停表，结算用时不再增长。
+7. `Enter` 重开后回到满值。
+
+实现落点：`hud.gd` 每帧读 `GameState.match_time`（HUD 已引用 `GameState.Result`，走 autoload 不算破例）；数值仍只由 `MATCH_TIME_LIMIT` 决定，HUD 不存任何时间常量。冒烟补一条断言：HUD 显示的秒数与 `GameState.match_time` 一致。
+
+**2. 水晶解锁 / "这一路打通了"没有反馈**
+
+现状：`Events.crystal_unlocked` 有信号但全工程没人订阅；只有打水晶那一刻才弹"先拆塔"。
+
+建议：`hud.gd` 订阅它，弹一次短横幅（例如 `MID LANE OPEN - CRYSTAL EXPOSED`），并在顶部留小标记表示哪几路已通。
+验收：拆掉一路双塔 → 横幅出现；`_check_structures` 补一条断言。
+
+**3. 兵线波次不可见**
+
+现状：第一波和间隔都只在代码里，玩家毫无节奏感。
+建议：HUD 顶部一行波次与下一波时间，数据由 `minion_spawner` 通过新信号或 `GameState` 字段播出去（不许 HUD 直接去 `get_node` 找刷兵器）。
+验收：开局能看到倒数；`_check_minion_spawn` 补一条"首波前剩余时间在减少"。
+
+**4. 局内没有拆塔数 / 死亡数**
+
+建议：和倒计时同一行放敌方塔计数（`TOWERS 2/6`）；死亡数放结算即可。
+
+### P1 · 调试效率（开发者可见）
+
+**5. `F4` 调试面板（待建）**
+
+第一版范围就三件事，别扩大：
+
+- 一屏看内部状态：比赛阶段与时间、波次与下一波、双方塔存活、两个水晶是否护盾、玩家血量弹药、场上小兵数、当前目标、帧率。
+- 一键重开（调 `GameState.restart_match()`，不另写一套重开逻辑）。
+- 面板本身登记进系统表（它也是一个功能）。
+
+硬要求：**直读真实状态**（`GameState` 字段、节点组计数、组件属性），不许塞模拟数据，不许自己维护一份平行数值；**发布版禁用**（`OS.is_debug_build()` 判断）；不做插件、不做控制台、不做属性编辑器。
+验收：`F4` 打开能读数、再按关闭画面恢复；读数与场上实际一致（拆一座塔，计数立刻变）；导出构建里 `F4` 无反应。
+
+**6. 索敌目标不可见（塔在打谁、小兵在打谁）**
+
+建议：F4 里两行汇总（几座塔在打、几个小兵在交战）；需要细节时列出单位与目标。
+塔的 `selector.find_target()` 结果目前算完就丢，加一个只读属性缓存最近一次结果即可（纯新增，不改行为）。
+
+**7. 兵线停刷条件没入口**
+
+建议：F4 一行显示是否在刷兵（`minion_spawner.is_spawning()`）。
+
+**8. 伤害数值与距离不可见（距离衰减只能靠感觉）**
+
+建议：F4 显示"上一发：距离 / 伤害"（`rifle.gd` 加只读的上一发记录）。只放调试面板，不进玩家 HUD。
+
+### P2 · 体验与文档（补齐即可）
+
+**9. HUD 顶部操作行缺键位**
+
+现状：只写了开火、换弹、暂停、`F1`、`F2`，缺 `WASD`、`Space`、`F3`。
+建议：补成两行（移动一行，战斗与调试一行）。
+
+**10. 小兵没有血条，准星也不报它的血量**
+
+建议：HUD 的目标识别加一个分支显示小兵血量（和塔一致）；世界空间血条可选。
+
+**11. 规则只写在文档里**
+
+现状：小兵不打水晶、塔优先打小兵、到点判负，只有 `DEVELOPMENT.md` §3.2 写了。
+建议：开局那段空档（正好是首波倒计时）轮流显示三句规则，或写进暂停面板。文档已可查，此项优先级最低。
+
+---
+
 ## 4. 目录结构
 
 ```
@@ -241,6 +372,16 @@ docs/screenshots/             各阶段截图；`48_*.png` 是 4.8 重写实拍�
 | 回归验收 | `godot --headless --path . res://tests/smoke_test.tscn`（退出码 0 = 全过） |
 | 冷启动检查 | 干净目录（无 `.godot`）→ `godot --headless --path . --import` → 跑主场景与冒烟测试；步骤与结果见 `docs/logs/4.8_cold_start.txt` |
 | 想快速拆塔/看伤害 | 按 `F3` 切到伤害 ×100（30 发弹匣足够拆塔）；**F3 只是调试开关，正常数值仍在 `rifle.tres`**，代码里 `stats.damage` 不会被改 |
+| 想看内部状态 | `F4` 调试面板（**待建**，见 §3.4 缺口 5）：直读 `GameState` / 节点组 / 组件属性，一键重开，发布版禁用 |
+
+### 7.1 功能键位表
+
+| 键 | 作用 | 状态 |
+| --- | --- | --- |
+| `F1` | 自伤 200（看受击红晕、低血量提示） | 已有 |
+| `F2` | 直接死亡（看 8 秒复活流程） | 已有 |
+| `F3` | 伤害 ×100（HUD 顶部出现 `DAMAGE x100`） | 已有，发布版需关掉 |
+| `F4` | 调试面板（直读真实状态 + 一键重开） | 待建 |
 
 ## 8. 导出可执行文件
 
