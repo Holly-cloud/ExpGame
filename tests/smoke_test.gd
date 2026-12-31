@@ -65,6 +65,7 @@ func _run_all() -> void:
 	_check(onboarding.visible and onboarding.text.contains("15:00"),
 		"开局弹出规则提示（%s）" % onboarding.text.replace("\n", " / "))
 
+	_check_ui_chinese(hud, match_scene)
 	await _check_movement(player)
 	await _check_jump(player, head)
 	await _check_recoil(player, head, weapon, camera)
@@ -191,6 +192,54 @@ func _check_assets_load() -> void:
 	_check(main_ok, "main.tscn 能实例化，包含 Match / Player / Structures / HUD")
 	if main_instance != null:
 		main_instance.free()
+
+## 界面中文化：主题字体、界面汉字覆盖、各标签是中文、旧英文不再出现
+func _check_ui_chinese(hud: Hud, match_scene: Node) -> void:
+	var theme: Theme = load("res://assets/fonts/ui_theme.tres")
+	var font: Font = theme.default_font if theme != null else null
+	_check(font is FontFile, "工程主题的默认字体是 FontFile")
+	_check(font != null and (font as FontFile).resource_path.get_file() == "NotoSansSC-UI.otf",
+		"主题字体是仓库内的 NotoSansSC 子集（%s）" % ((font as FontFile).resource_path if font != null else "无"))
+	_check(ProjectSettings.get_setting("gui/theme/custom") == "res://assets/fonts/ui_theme.tres",
+		"project.godot 挂上了这个主题")
+	var missing := ""
+	for ch in "胜利失败水晶已解锁暂停敌方防御塔小兵换弹中秒后复活伤害拆塔波次首波生命弹药摧毁限时":
+		if font != null and not font.has_char(ch.unicode_at(0)):
+			missing += ch
+	_check(missing == "", "字体覆盖全部界面汉字（缺：%s）" % ("无" if missing == "" else missing))
+	_check(FileAccess.file_exists("res://assets/fonts/OFL.txt"), "字体带 OFL 许可文件")
+	# 代码里 new 出来的标签（波次/倒计时/F4 面板）也要走这个字体
+	var runtime_font: Font = (hud.get_node("WaveLabel") as Label).get_theme_font("font")
+	_check(runtime_font != null and runtime_font.has_char("波".unicode_at(0)), "代码创建的标签也用中文字体")
+
+	var expectations := [
+		["HpLabel", "生命"], ["AmmoLabel", "弹药"], ["HintLabel", "移动"],
+		["ReloadLabel", "换弹"], ["DeathLabel", "阵亡"],
+		["PauseLabel", "已暂停"], ["EndLabel", "胜利"], ["CrystalLabel", "护盾"],
+		["OnboardingLabel", "摧毁"], ["WaveLabel", "首波"], ["TowerLabel", "拆塔"],
+		["UnlockLabel", "水晶"], ["ClockLabel", ":"],
+	]
+	for pair in expectations:
+		var label := hud.get_node_or_null(String(pair[0])) as Label
+		var text := label.text if label != null else "缺节点"
+		_check(label != null and text.contains(String(pair[1])), "%s 是中文（%s）" % [pair[0], text])
+
+	var aim_label: Label = hud.get_node("AimLabel")
+	_check(aim_label.text.contains("防御塔") or aim_label.text.contains("水晶") or aim_label.text.contains("小兵")
+		or aim_label.text.contains("训练靶") or aim_label.text.contains("目标"),
+		"准星标签是中文（%s）" % aim_label.text)
+	var hint: Label = hud.get_node("HintLabel")
+	_check(not hint.text.contains("LMB") and not hint.text.contains("fire") and not hint.text.contains("pause"),
+		"操作行里没有旧英文（%s）" % hint.text)
+	var pause_label: Label = hud.get_node("PauseLabel")
+	_check(pause_label.text.contains("点击继续") and pause_label.text.contains("按回车重开"),
+		"暂停文案是中文（%s）" % pause_label.text.replace("\n", " / "))
+	var end_label: Label = hud.get_node("EndLabel")
+	_check(not end_label.text.contains("Enter to restart"), "结算界面不再写 Enter to restart")
+	# 小兵 / 塔的准星文案也是中文（直接问 HUD 的识别函数）
+	var tower: Node = match_scene.get_node("Structures/Tower_Red_Mid_T1")
+	var tower_text: String = String(hud._describe_target(tower, false)["text"])
+	_check(tower_text.begins_with("敌方防御塔"), "准星认塔是「敌方防御塔」（%s）" % tower_text)
 
 ## 移动：起步有加速，松键能刹车
 func _check_movement(player: Player) -> void:
@@ -597,22 +646,22 @@ func _check_hud_p0(match_scene: Node, hud: Hud) -> void:
 	spawner.time_to_next = 15.0
 	spawner.publish()
 	await _wait_process_frames(2)
-	_check(wave_label.text.contains("FIRST WAVE") and wave_label.text.contains("00:15"),
-		"首波前显示 FIRST WAVE 00:15（%s）" % wave_label.text)
+	_check(wave_label.text.contains("首波") and wave_label.text.contains("00:15"),
+		"首波前显示「首波 00:15」（%s）" % wave_label.text)
 	spawner.advance(15.2)
 	await _wait_process_frames(2)
-	_check(GameState.wave_number == 1 and wave_label.text.contains("WAVE 1"), "第一波后显示 WAVE 1（%s）" % wave_label.text)
-	_check(wave_label.text.contains("NEXT") and GameState.next_wave_in > 25.0,
+	_check(GameState.wave_number == 1 and wave_label.text.contains("第 1 波"), "第一波后显示「第 1 波」（%s）" % wave_label.text)
+	_check(wave_label.text.contains("下一波") and GameState.next_wave_in > 25.0,
 		"同时显示下一波倒计时（还剩 %.1fs）" % GameState.next_wave_in)
 
 	# 6) 局内拆塔数（和结算同一个口径）
 	_check(GameState.enemy_tower_total == 6, "敌方塔总数统计到 6 座（%d）" % GameState.enemy_tower_total)
 	GameState.towers_destroyed = 0
 	await _wait_process_frames(2)
-	_check(tower_label.text == "TOWERS  0/6", "局内显示已拆 0/6（%s）" % tower_label.text)
+	_check(tower_label.text == "拆塔  0/6", "局内显示已拆 0/6（%s）" % tower_label.text)
 	GameState.towers_destroyed = 2
 	await _wait_process_frames(2)
-	_check(tower_label.text == "TOWERS  2/6", "拆掉两座后显示 2/6（%s）" % tower_label.text)
+	_check(tower_label.text == "拆塔  2/6", "拆掉两座后显示 2/6（%s）" % tower_label.text)
 	GameState.towers_destroyed = 0
 
 	# 7) 水晶解锁横幅：只弹一次，不每帧刷
@@ -620,7 +669,7 @@ func _check_hud_p0(match_scene: Node, hud: Hud) -> void:
 	Events.crystal_unlocked.emit(Team.RED)
 	await _wait_process_frames(2)
 	_check(hud._unlock_shows == shows_before + 1 and unlock.visible, "解锁时弹出横幅（%s）" % unlock.text)
-	_check(unlock.text.contains("UNLOCKED"), "横幅是英文 CRYSTAL UNLOCKED（%s）" % unlock.text)
+	_check(unlock.text.contains("水晶已解锁"), "横幅是中文「水晶已解锁」（%s）" % unlock.text)
 	for i in 8:
 		await _wait_process_frames(2)
 	_check(hud._unlock_shows == shows_before + 1, "同一次解锁只弹一次（共 %d 次）" % (hud._unlock_shows - shows_before))
@@ -658,23 +707,23 @@ func _check_debug_p1(match_scene: Node, player: Player, weapon: Rifle, hud: Hud)
 	_check(panel.is_open() and panel.visible and get_tree().paused, "开面板会暂停并显示")
 	_check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "开面板时鼠标解锁（不会点按钮同时开枪）")
 	var text: Label = panel.get_node("Root/DebugText")
-	_check(text.text.contains("MATCH") and text.text.contains("phase="), "面板显示比赛时间/阶段/结果")
-	_check(text.text.contains("WAVE"), "面板显示波次")
-	_check(text.text.contains("MINIONS") and text.text.contains("TOWERS"), "面板显示蓝红小兵数与塔数")
-	_check(text.text.contains("CRYSTAL"), "面板显示水晶状态")
-	_check(text.text.contains("LAST SHOT"), "面板显示上一发距离/伤害/命中")
-	_check(text.text.contains("SPAWNER"), "面板显示停刷状态")
-	_check(text.text.contains("FPS"), "面板显示帧率")
+	_check(text.text.contains("对局") and text.text.contains("阶段") and text.text.contains("结果"), "面板显示比赛时间/阶段/结果")
+	_check(text.text.contains("波次"), "面板显示波次")
+	_check(text.text.contains("小兵") and text.text.contains("防御塔"), "面板显示蓝红小兵数与塔数")
+	_check(text.text.contains("水晶"), "面板显示水晶状态")
+	_check(text.text.contains("上一发"), "面板显示上一发距离/伤害/命中")
+	_check(text.text.contains("刷兵"), "面板显示停刷状态")
+	_check(text.text.contains("帧率"), "面板显示帧率")
 
 	# 真实数据：改 GameState 的数，面板立刻跟着变（不是模拟值）
 	GameState.towers_destroyed = 3
 	panel._refresh()
-	_check(text.text.contains("destroyed=3/"), "面板读的是真实拆塔数（%s）" % text.text.split("\n")[5])
+	_check(text.text.contains("已拆 3/"), "面板读的是真实拆塔数（%s）" % text.text.split("\n")[5])
 	GameState.towers_destroyed = 0
 	panel._refresh()
 	var restart: Button = panel.get_node("Root/RestartButton")
 	_check(restart.pressed.get_connections().size() > 0, "重启按钮接的是正常重开流程（restart_match）")
-	_check(restart.text == "RESTART MATCH", "重启按钮文案（%s）" % restart.text)
+	_check(restart.text == "重新开局", "重启按钮文案（%s）" % restart.text)
 
 	panel.set_open(false)
 	await _wait_process_frames(2)
@@ -749,19 +798,20 @@ func _check_hud_visibility_p2(match_scene: Node, player: Player, hud: Hud) -> vo
 	_check(is_equal_approx(bar.ratio(), 0.5), "掉一半血后血条比例 0.5（%.2f）" % bar.ratio())
 
 	# 2) 准星指到小兵：显示阵营 + 血量
+	# 直接调刷新函数，不等帧：武器每 0.1s 会自己打一条准星射线，等帧可能被它覆盖成别的目标。
 	Events.aim_target_changed.emit(minion)
-	await _wait_process_frames(3)
+	hud._refresh_aim_label()
 	var aim: Label = hud.get_node("AimLabel")
-	_check(aim.visible and aim.text.contains("MINION"), "准星指向小兵显示类别（%s）" % aim.text)
-	_check(aim.text.contains("ENEMY") and aim.text.contains("150 / 300"), "敌方小兵显示 ENEMY + 血量（%s）" % aim.text)
+	_check(aim.visible and aim.text.contains("小兵"), "准星指向小兵显示类别（%s）" % aim.text)
+	_check(aim.text.contains("敌方") and aim.text.contains("150 / 300"), "敌方小兵显示「敌方」+ 血量（%s）" % aim.text)
 	# 友军分支：直接走准星标签用的同一个函数，避免依赖逐帧刷新的时序
 	var friendly: Node = _spawn_minion(match_scene, Team.BLUE, 90.0, 45.0, melee, bucket)
 	await get_tree().physics_frame
 	var friend_info: Dictionary = hud._describe_target(friendly, true)
-	_check(String(friend_info["text"]).contains("FRIENDLY") and String(friend_info["text"]).contains("MINION"),
-		"友军小兵显示 FRIENDLY（%s）" % friend_info["text"])
+	_check(String(friend_info["text"]).contains("我方") and String(friend_info["text"]).contains("小兵"),
+		"友军小兵显示「我方」（%s）" % friend_info["text"])
 	Events.aim_target_changed.emit(null)
-	await _wait_process_frames(3)
+	hud._refresh_aim_label()
 	_check(not aim.visible, "准星离开后不再显示标签")
 	for node in bucket:
 		if is_instance_valid(node):
@@ -770,15 +820,19 @@ func _check_hud_visibility_p2(match_scene: Node, player: Player, hud: Hud) -> vo
 
 	# 3) 开局规则提示：写清规则、自动收起（是否出现已在开局时验过）
 	var onboarding: Label = hud.get_node("OnboardingLabel")
-	_check(onboarding.text.contains("15:00") and onboarding.text.contains("3 LANES"), "提示里写了 15:00 与三路（%s）" % onboarding.text.replace("\n", " / "))
-	_check(onboarding.text.contains("CRYSTAL") and onboarding.text.contains("WASD"), "提示里写了水晶目标与操作键")
+	_check(onboarding.text.contains("15:00") and onboarding.text.contains("三路"), "提示里写了 15:00 与三路（%s）" % onboarding.text.replace("\n", " / "))
+	_check(onboarding.text.contains("水晶") and onboarding.text.contains("WASD"), "提示里写了水晶目标与操作键")
 	hud._onboarding_left = 0.01
 	await _wait_process_frames(6)
 	_check(not onboarding.visible, "提示 5 秒后自动收起（不用按键）")
 
 	# 4) 操作表：文档里要有 WASD / Space 行，HUD 顶部操作行也要有
+	var aim_label: Label = hud.get_node("AimLabel")
+	_check(aim_label.text.contains("防御塔") or aim_label.text.contains("水晶") or aim_label.text.contains("小兵")
+		or aim_label.text.contains("训练靶") or aim_label.text.contains("目标"),
+		"准星标签是中文（%s）" % aim_label.text)
 	var hint: Label = hud.get_node("HintLabel")
-	_check(hint.text.contains("WASD") and hint.text.contains("Space"), "HUD 顶部操作行有 WASD/Space（%s）" % hint.text)
+	_check(hint.text.contains("WASD") and hint.text.contains("空格"), "HUD 顶部操作行有 WASD/空格（%s）" % hint.text)
 	var file := FileAccess.open("res://DEVELOPMENT.md", FileAccess.READ)
 	_check(file != null, "能读到 DEVELOPMENT.md")
 	if file != null:
@@ -884,7 +938,7 @@ func _check_damage_boost(player: Player, weapon: Rifle, hud: Hud, match_scene: N
 	_check(boost_events.size() == 1 and boost_events[0] == true, "Events.damage_boost_changed 发出 enabled=true")
 	var boost_label: Label = hud.get_node_or_null("BoostLabel")
 	_check(boost_label != null and boost_label.visible and boost_label.text.contains("100"),
-		"HUD 显示 DAMAGE x100（%s）" % (boost_label.text if boost_label != null else "缺节点"))
+		"HUD 显示「伤害 ×100」（%s）" % (boost_label.text if boost_label != null else "缺节点"))
 
 	# 再按一次恢复
 	Input.action_press("toggle_damage_boost")
@@ -1045,7 +1099,7 @@ func _check_damage_and_death(player: Player, hud: Hud, weapon: Rifle) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var death_label: Label = hud.get_node("DeathLabel")
-	_check(death_label.visible and death_label.text.contains("respawning"), "HUD 显示死亡遮罩与复活倒计时")
+	_check(death_label.visible and death_label.text.contains("秒后复活"), "HUD 显示死亡遮罩与复活倒计时")
 
 	# 死亡期间不能动、不能开火
 	var ammo_before := weapon.ammo
@@ -1104,7 +1158,7 @@ func _check_tower_readability(player: Player, hud: Hud, weapon: Rifle, match_sce
 	camera.look_at(Vector3(30, 3.7, 85), Vector3.UP)
 	await get_tree().create_timer(0.25).timeout
 	await _wait_process_frames(2)
-	_check(aim_label.visible and aim_label.text.contains("ENEMY TOWER"), "准星指着敌塔时显示 ENEMY TOWER（%s）" % aim_label.text)
+	_check(aim_label.visible and aim_label.text.contains("敌方防御塔"), "准星指着敌塔时显示「敌方防御塔」（%s）" % aim_label.text)
 	var hp_before := red_tower.health.current
 	await _fire(weapon)
 	_check(is_equal_approx(hp_before - red_tower.health.current, 25.0),
@@ -1115,7 +1169,7 @@ func _check_tower_readability(player: Player, hud: Hud, weapon: Rifle, match_sce
 	camera.look_at(Vector3(30, 3.7, 65), Vector3.UP)
 	await get_tree().create_timer(0.25).timeout
 	await _wait_process_frames(2)
-	_check(aim_label.visible and aim_label.text.contains("FRIENDLY TOWER"), "准星指着我方塔时显示 FRIENDLY TOWER（%s）" % aim_label.text)
+	_check(aim_label.visible and aim_label.text.contains("我方防御塔"), "准星指着我方塔时显示「我方防御塔」（%s）" % aim_label.text)
 
 	var friendly_blocks := [0]
 	var hit_flags := []
@@ -1131,7 +1185,7 @@ func _check_tower_readability(player: Player, hud: Hud, weapon: Rifle, match_sce
 	_check(friendly_blocks[0] >= 1, "打我方塔会广播 friendly_fire_blocked")
 	_check(hit_flags.size() == 1 and hit_flags[0] == false, "打我方塔不算命中（准星不闪命中标记）")
 	await _wait_process_frames(2)
-	_check(aim_label.text.contains("NO DAMAGE"), "HUD 当场提示 NO DAMAGE（%s）" % aim_label.text)
+	_check(aim_label.text.contains("无效伤害"), "HUD 当场提示「无效伤害」（%s）" % aim_label.text)
 	Events.friendly_fire_blocked.disconnect(on_friendly)
 	Events.hit_confirmed.disconnect(on_hit)
 
@@ -1226,7 +1280,7 @@ func _check_structures(player: Player, hud: Hud, weapon: Rifle, match_scene: Nod
 	_check(is_equal_approx(red_crystal.health.current, 6000.0), "无敌水晶不掉血（%.0f）" % red_crystal.health.current)
 	await _wait_process_frames(2)
 	var crystal_label: Label = hud.get_node("CrystalLabel")
-	_check(crystal_label.visible and crystal_label.text.contains("SHIELDED"), "HUD 提示先拆一路双塔")
+	_check(crystal_label.visible and crystal_label.text.contains("护盾"), "HUD 提示先拆一路双塔")
 
 	# --- 拆掉中路双塔 → 水晶解锁 ---
 	red_mid_t2.health.take_damage(9999.0)
@@ -1242,7 +1296,7 @@ func _check_structures(player: Player, hud: Hud, weapon: Rifle, match_scene: Nod
 	_check(GameState.phase == GameState.Phase.ENDED and GameState.result == GameState.Result.WIN, "打爆敌方水晶判胜")
 	_check(get_tree().paused, "结算时冻结场景")
 	var end_label: Label = hud.get_node("EndLabel")
-	_check(end_label.visible and end_label.text.contains("VICTORY"), "HUD 显示胜利遮罩")
+	_check(end_label.visible and end_label.text.contains("胜利"), "HUD 显示胜利遮罩")
 	var frozen_time := GameState.match_time
 	await get_tree().create_timer(0.3).timeout
 	_check(is_equal_approx(GameState.match_time, frozen_time), "结算后计时停止")
@@ -1257,7 +1311,7 @@ func _check_structures(player: Player, hud: Hud, weapon: Rifle, match_scene: Nod
 	blue_crystal.health.take_damage(9999.0)
 	await _wait_process_frames(2)
 	_check(GameState.result == GameState.Result.LOSE, "己方水晶被拆判负")
-	_check(end_label.text.contains("DEFEAT"), "HUD 显示失败遮罩")
+	_check(end_label.text.contains("失败"), "HUD 显示失败遮罩")
 	get_tree().paused = false
 	Events.damage_blocked.disconnect(on_blocked)
 

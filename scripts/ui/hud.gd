@@ -105,7 +105,7 @@ func _process(delta: float) -> void:
 	_refresh_aim_label()
 	if _dead:
 		_respawn_left = maxf(_respawn_left - delta, 0.0)
-		_death_label.text = "YOU DIED\nrespawning in %.1fs\ndeaths: %d" % [_respawn_left, _deaths]
+		_death_label.text = "你已阵亡\n%.1f 秒后复活\n死亡次数 %d" % [_respawn_left, _deaths]
 	_death_label.visible = _dead
 
 	var reloading := _reload_showing
@@ -114,7 +114,7 @@ func _process(delta: float) -> void:
 		if not get_tree().paused:
 			_reload_elapsed += delta
 		var progress := clampf(_reload_elapsed / maxf(_reload_total, 0.01), 0.0, 1.0)
-		_reload_label.text = "RELOADING  %d%%" % roundi(progress * 100.0)
+		_reload_label.text = "换弹中  %d%%" % roundi(progress * 100.0)
 	queue_redraw()
 	# P0 顶部常驻信息：倒计时 / 波次 / 拆塔数 / 解锁横幅
 	_update_clock()
@@ -206,7 +206,7 @@ func _on_health_changed(current: float, maximum: float) -> void:
 	_refresh_labels()
 
 func _on_ammo_changed(current: int, size_of_mag: int) -> void:
-	_ammo_text = "%d / %d" % [current, size_of_mag]
+	_ammo_text = "弹药  %d / %d" % [current, size_of_mag]
 	_refresh_labels()
 
 func _on_hit_confirmed(hit: bool) -> void:
@@ -247,7 +247,7 @@ func _on_reload_finished() -> void:
 func _build_boost_label() -> Label:
 	var label := Label.new()
 	label.name = "BoostLabel"
-	label.text = "DAMAGE x100"
+	label.text = "伤害 ×100"
 	label.visible = false
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -277,7 +277,7 @@ func _build_top_info() -> void:
 	_clock_label.offset_top = 10.0
 	_clock_label.offset_bottom = 66.0
 
-	_wave_label = _make_label("WaveLabel", "FIRST WAVE  0:15", 20, Color(0.82, 0.86, 0.92))
+	_wave_label = _make_label("WaveLabel", "首波  0:15", 20, Color(0.82, 0.86, 0.92))
 	_wave_label.anchor_left = 0.5
 	_wave_label.anchor_right = 0.5
 	_wave_label.offset_left = -180.0
@@ -285,7 +285,7 @@ func _build_top_info() -> void:
 	_wave_label.offset_top = 68.0
 	_wave_label.offset_bottom = 94.0
 
-	_tower_label = _make_label("TowerLabel", "TOWERS  0/0", 20, Color(0.82, 0.86, 0.92))
+	_tower_label = _make_label("TowerLabel", "拆塔  0/0", 20, Color(0.82, 0.86, 0.92))
 	_tower_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_tower_label.anchor_left = 1.0
 	_tower_label.anchor_right = 1.0
@@ -294,7 +294,7 @@ func _build_top_info() -> void:
 	_tower_label.offset_top = 16.0
 	_tower_label.offset_bottom = 42.0
 
-	_unlock_label = _make_label("UnlockLabel", "CRYSTAL UNLOCKED", 34, Color(1.0, 0.85, 0.35))
+	_unlock_label = _make_label("UnlockLabel", "水晶已解锁", 34, Color(1.0, 0.85, 0.35))
 	_unlock_label.anchor_left = 0.5
 	_unlock_label.anchor_right = 0.5
 	_unlock_label.offset_left = -280.0
@@ -312,7 +312,7 @@ func _build_onboarding() -> void:
 	_onboarding_label.offset_right = 390.0
 	_onboarding_label.offset_top = 300.0
 	_onboarding_label.offset_bottom = 396.0
-	_onboarding_label.text = "DESTROY THE ENEMY CRYSTAL BEFORE 15:00\n3 LANES · 2 TOWERS EACH · CRYSTAL UNLOCKS WHEN BOTH TOWERS FALL\nWASD MOVE · SPACE JUMP · LMB FIRE · R RELOAD"
+	_onboarding_label.text = "摧毁敌方水晶（限时 15:00）\n三路推进 · 每路两座塔 · 同一路双塔全毁后水晶解锁\nWASD 移动 · 空格 跳跃 · 鼠标左键 开火 · R 换弹"
 	_onboarding_left = ONBOARDING_SECONDS
 
 ## 开局提示倒计时：暂停时不走，到点自己收起。
@@ -353,13 +353,13 @@ func _update_clock() -> void:
 func _update_wave() -> void:
 	var next_seconds := int(ceil(maxf(GameState.next_wave_in, 0.0)))
 	if GameState.wave_number <= 0:
-		_wave_label.text = "FIRST WAVE  00:%02d" % next_seconds
+		_wave_label.text = "首波  00:%02d" % next_seconds
 	else:
-		_wave_label.text = "WAVE %d   NEXT 00:%02d" % [GameState.wave_number, next_seconds]
+		_wave_label.text = "第 %d 波   下一波 00:%02d" % [GameState.wave_number, next_seconds]
 
 ## 拆塔数：和结算面板同一个口径（GameState.towers_destroyed）。
 func _update_towers() -> void:
-	_tower_label.text = "TOWERS  %d/%d" % [GameState.towers_destroyed, GameState.enemy_tower_total]
+	_tower_label.text = "拆塔  %d/%d" % [GameState.towers_destroyed, GameState.enemy_tower_total]
 
 ## 解锁横幅：收到 crystal_unlocked 才弹一次，3 秒后自己收起（暂停时不走）。
 func _update_unlock(delta: float) -> void:
@@ -378,8 +378,8 @@ func _on_crystal_unlocked(_team: int) -> void:
 ## 结算：胜/负 + 用时 + 拆塔数 + 死亡次数。
 func _on_match_ended(result: int, time: float, towers: int, deaths: int) -> void:
 	_ended = true
-	var title := "VICTORY" if result == GameState.Result.WIN else "DEFEAT"
-	_end_label.text = "%s\n\ntime  %d:%02d\ntowers destroyed  %d\ndeaths  %d\n\nEnter to restart" % [
+	var title := "胜利" if result == GameState.Result.WIN else "失败"
+	_end_label.text = "%s\n\n用时  %d:%02d\n已拆塔  %d\n死亡  %d\n\n按回车重开" % [
 		title, int(time) / 60, int(time) % 60, towers, deaths
 	]
 
@@ -387,7 +387,7 @@ func _on_match_ended(result: int, time: float, towers: int, deaths: int) -> void
 func _on_damage_blocked(target: Node) -> void:
 	if target != null and target.is_in_group("crystals"):
 		_crystal_hint_until = _now() + 2.0
-		_crystal_label.text = "CRYSTAL SHIELDED  -  destroy both towers in one lane"
+		_crystal_label.text = "水晶护盾  -  先拆掉同一路的两座塔"
 
 ## 打了自己人：准星变蓝 + 文字提示，玩家立刻知道"这座塔是我方的"。
 func _on_friendly_fire_blocked(_target: Node) -> void:
@@ -405,7 +405,7 @@ func _refresh_aim_label() -> void:
 	var info := _describe_target(_aim_target, friendly)
 	var text: String = info["text"]
 	if _now() < _friendly_until:
-		text += "   NO DAMAGE"
+		text += "   无效伤害"
 	_aim_label.text = text
 	_aim_label.add_theme_color_override("font_color", info["color"])
 	_aim_label.visible = true
@@ -413,26 +413,26 @@ func _refresh_aim_label() -> void:
 ## 返回 {text, color}。敌人红、自己人蓝。
 ## 类型靠节点组识别：塔在 towers、水晶在 crystals、训练靶在 dummies，HUD 不认识具体脚本。
 func _describe_target(target: Node, friendly: bool) -> Dictionary:
-	var kind := "TARGET"
+	var kind := "目标"
 	if target.is_in_group("towers"):
-		kind = "TOWER"
+		kind = "防御塔"
 	elif target.is_in_group("crystals"):
-		kind = "CRYSTAL"
+		kind = "水晶"
 	elif target.is_in_group("dummies"):
-		kind = "TRAINING TARGET"
+		kind = "训练靶"
 	elif target.is_in_group("minions"):
-		kind = "MINION"
-	var text := ("FRIENDLY " if friendly else "ENEMY ") + kind
+		kind = "小兵"
+	var text := ("我方" if friendly else "敌方") + kind
 	var health := target.get_node_or_null("Health")
 	if health != null:
 		text += "   %d / %d" % [roundi(float(health.get("current"))), roundi(float(health.get("max_hp")))]
 	if target.is_in_group("crystals") and target.has_method("is_protected") and target.is_protected():
-		text += "   SHIELDED"
+		text += "   护盾中"
 	var color := Color(0.42, 0.76, 1.0) if friendly else Color(1.0, 0.4, 0.33)
 	return {"text": text, "color": color}
 
 func _refresh_labels() -> void:
-	_hp_label.text = "HP  %d / %d" % [roundi(_hp), roundi(_hp_max)]
+	_hp_label.text = "生命  %d / %d" % [roundi(_hp), roundi(_hp_max)]
 	_ammo_label.text = _ammo_text
 	# 低血量：血量数字变红并闪烁
 	if is_low_health():

@@ -23,7 +23,7 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_font_sizes/font_size = 22
 theme_override_colors/font_color = Color(0.93, 0.96, 1, 1)
-text = "HP  1000 / 1000"
+text = "生命  1000 / 1000"
 
 [node name="AmmoLabel" type="Label" parent="." unique_id=52836381]
 layout_mode = 1
@@ -40,7 +40,7 @@ grow_horizontal = 0
 grow_vertical = 0
 theme_override_font_sizes/font_size = 30
 theme_override_colors/font_color = Color(0.93, 0.96, 1, 1)
-text = "30 / 30"
+text = "弹药  30 / 30"
 horizontal_alignment = 2
 
 [node name="HintLabel" type="Label" parent="." unique_id=1324162261]
@@ -55,7 +55,7 @@ offset_bottom = 52.0
 grow_horizontal = 2
 theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.85, 0.9, 1, 0.75)
-text = "WASD move  |  Space jump  |  LMB fire  |  R reload  |  Esc pause  |  F1 hurt  |  F2 die  |  F3 DMG x100  |  F4 debug"
+text = "WASD 移动  |  空格 跳跃  |  鼠标左键 开火  |  R 换弹  |  Esc 暂停  |  F1 受伤  |  F2 死亡  |  F3 伤害百倍  |  F4 调试"
 horizontal_alignment = 1
 
 [node name="ReloadLabel" type="Label" parent="." unique_id=1633875157]
@@ -73,7 +73,7 @@ offset_bottom = 66.0
 grow_horizontal = 2
 theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.95, 0.85, 0.55, 1)
-text = "RELOADING"
+text = "换弹中"
 horizontal_alignment = 1
 
 [node name="AimLabel" type="Label" parent="." unique_id=399064438]
@@ -91,7 +91,7 @@ offset_bottom = -46.0
 grow_horizontal = 2
 theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(1, 0.4, 0.33, 1)
-text = "ENEMY TOWER"
+text = "敌方防御塔"
 horizontal_alignment = 1
 
 [node name="DeathLabel" type="Label" parent="." unique_id=1850503613]
@@ -110,7 +110,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_font_sizes/font_size = 36
 theme_override_colors/font_color = Color(1, 0.9, 0.88, 1)
-text = "YOU DIED"
+text = "你已阵亡"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -130,8 +130,8 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_font_sizes/font_size = 34
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-text = "PAUSED
-click to resume   |   Enter to restart"
+text = "已暂停
+点击继续   |   按回车重开"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -148,7 +148,7 @@ offset_bottom = 150.0
 grow_horizontal = 2
 theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.95, 0.75, 0.45, 1)
-text = "CRYSTAL SHIELDED"
+text = "水晶护盾"
 horizontal_alignment = 1
 
 [node name="EndLabel" type="Label" parent="." unique_id=2112564050]
@@ -167,6 +167,6 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_font_sizes/font_size = 40
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-text = "VICTORY"
+text = "胜利"
 horizontal_alignment = 1
 vertical_alignment = 1

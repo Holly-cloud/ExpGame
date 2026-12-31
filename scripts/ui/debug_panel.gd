@@ -91,7 +91,7 @@ func _build() -> void:
 
 	_restart = Button.new()
 	_restart.name = "RestartButton"
-	_restart.text = "RESTART MATCH"
+	_restart.text = "重新开局"
 	_restart.position = Vector2(40.0, 520.0)
 	_restart.size = Vector2(220.0, 40.0)
 	_restart.pressed.connect(_on_restart)
@@ -103,11 +103,11 @@ func _refresh() -> void:
 	var rifle: Node = player.get_node_or_null(RIFLE_PATH) if player != null else null
 	var spawner := get_node_or_null(SPAWNER_PATH)
 
-	lines.append("F4 DEBUG  (F4 to close)")
-	lines.append("MATCH   time %.1f / %.0f   phase=%s   result=%s" % [
+	lines.append("F4 调试  （按 F4 关闭）")
+	lines.append("对局    时间 %.1f / %.0f   阶段 %s   结果 %s" % [
 		GameState.match_time, GameState.MATCH_TIME_LIMIT,
-		GameState.Phase.keys()[GameState.phase], GameState.Result.keys()[GameState.result]])
-	lines.append("WAVE    %d   next in %.1fs" % [GameState.wave_number, GameState.next_wave_in])
+		_phase_text(), _result_text()])
+	lines.append("波次    第 %d 波   下一波 %.1f 秒" % [GameState.wave_number, GameState.next_wave_in])
 
 	var blue := 0
 	var red := 0
@@ -124,7 +124,7 @@ func _refresh() -> void:
 			fighting += 1
 		if target_lines.size() < 4:
 			target_lines.append("  %s -> %s" % [node.name, node.target_name if node.target_name != "" else "-"])
-	lines.append("MINIONS blue=%d red=%d   engaged=%d" % [blue, red, fighting])
+	lines.append("小兵    蓝方 %d  红方 %d   交战中 %d" % [blue, red, fighting])
 	for line in target_lines:
 		lines.append(line)
 
@@ -135,27 +135,62 @@ func _refresh() -> void:
 			alive_towers += 1
 		if tower_lines.size() < 4:
 			tower_lines.append("  %s -> %s" % [node.name, node.target_name if node.target_name != "" else "-"])
-	lines.append("TOWERS  destroyed=%d/%d   alive=%d" % [GameState.towers_destroyed, GameState.enemy_tower_total, alive_towers])
+	lines.append("防御塔  已拆 %d/%d   存活 %d" % [GameState.towers_destroyed, GameState.enemy_tower_total, alive_towers])
 	for line in tower_lines:
 		lines.append(line)
 
 	for crystal in get_tree().get_nodes_in_group("crystals"):
-		var team_text := "BLUE" if crystal.team == Team.BLUE else "RED"
-		lines.append("CRYSTAL %s  alive=%s  shielded=%s" % [
-			team_text, str(crystal.is_alive()), str(crystal.is_protected())])
+		var team_text := "蓝方" if crystal.team == Team.BLUE else "红方"
+		lines.append("水晶 %s  存活 %s  护盾 %s" % [
+			team_text, _yes_no(crystal.is_alive()), _yes_no(crystal.is_protected())])
 
 	if player != null:
 		var hp: Node = player.get_node_or_null("Health")
-		lines.append("PLAYER  hp=%.0f  dead=%s  dmg x%.0f" % [
-			hp.current if hp != null else -1.0, str(player.is_dead()),
+		lines.append("玩家    血量 %.0f   死亡 %s   伤害 ×%.0f" % [
+			hp.current if hp != null else -1.0, _yes_no(player.is_dead()),
 			rifle.damage_multiplier if rifle != null else 0.0])
 	if rifle != null:
-		lines.append("LAST SHOT  dist=%.1fm  dmg=%.1f  hit=%s" % [
-			rifle.last_shot_distance, rifle.last_shot_damage, str(rifle.last_shot_hit)])
+		lines.append("上一发  距离 %.1f 米   伤害 %.1f   命中 %s" % [
+			rifle.last_shot_distance, rifle.last_shot_damage, _yes_no(rifle.last_shot_hit)])
 	if spawner != null:
-		var reason: String = spawner.stop_reason()
-		lines.append("SPAWNER  enabled=%s  stop=%s" % [
-			str(spawner.enabled), reason if reason != "" else "running"])
-	lines.append("FPS     %d" % Engine.get_frames_per_second())
+		lines.append("刷兵    开启 %s   状态 %s" % [
+			_yes_no(spawner.enabled), _stop_text(spawner.stop_reason())])
+	lines.append("帧率    %d" % Engine.get_frames_per_second())
 
 	_label.text = "\n".join(lines)
+
+## 状态值翻译成中文：面板是给开发者看的，但文案统一走中文。
+func _phase_text() -> String:
+	match GameState.phase:
+		GameState.Phase.RUNNING:
+			return "进行中"
+		GameState.Phase.ENDED:
+			return "已结束"
+		_:
+			return "未开始"
+
+func _result_text() -> String:
+	match GameState.result:
+		GameState.Result.WIN:
+			return "胜利"
+		GameState.Result.LOSE:
+			return "失败"
+		_:
+			return "无"
+
+func _yes_no(value: bool) -> String:
+	return "是" if value else "否"
+
+## 刷兵器的停刷原因：running / paused / victory / defeat / disabled。
+func _stop_text(reason: String) -> String:
+	match reason:
+		"paused":
+			return "暂停"
+		"victory":
+			return "胜利"
+		"defeat":
+			return "失败"
+		"disabled":
+			return "已关闭"
+		_:
+			return "进行中"
