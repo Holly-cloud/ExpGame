@@ -143,11 +143,11 @@ godot --headless --path . res://tests/smoke_test.tscn
 | 塔 · 血条与摧毁 | 塔顶血条 | 血条随伤害缩短、低于三成变红；打光后血条消失、塔变灰停火、不复活 | `scripts/world/health_bar_3d.gd`；`tower.gd` 的 `_on_died` | `_check_structures` | 已可见；摧毁瞬间没有文字提示，靠视觉变化 |
 | 塔 · 索敌优先级 | 无 | 无预期画面，只能站在旁边看它打谁 | `scripts/components/target_picker.gd`；`tower.gd` 的 `_physics_process` | `_check_structures`（只覆盖塔优先打小兵） | 待补：F4 显示每座塔当前 target（缺口 6） |
 | 阵营 · 友军免伤 | 打自家塔 / 水晶时的准星 | 准星变蓝并追加 `NO DAMAGE`，目标血条不动 | `scripts/components/damage_receiver.gd`；`hud.gd` 的 `_on_friendly_fire_blocked` | `_check_structures` | 已可见 |
-| 水晶 · 护盾与解锁 | 水晶本体、准星、打上去 | 护盾时颜色发暗、准星带 `SHIELDED`、打上去弹"先拆塔"提示 | `scripts/world/crystal.gd` 的 `set_protected`；`hud.gd` 的 `_on_damage_blocked` | `_check_structures` | 部分可见：解锁瞬间没有反馈（`crystal_unlocked` 发了但没人订阅），缺口 2 |
+| 水晶 · 护盾与解锁 | 水晶本体、准星、打上去；解锁时屏幕中央 | 护盾时颜色发暗、准星带 `SHIELDED`、打上去弹"先拆塔"提示；解锁瞬间中央弹 `CRYSTAL UNLOCKED` 横幅 3 秒 | `scripts/world/crystal.gd` 的 `set_protected`；`hud.gd` 的 `_on_crystal_unlocked` / `_update_unlock` | `_check_structures` / `_check_hud_p0` | 已可见 |
 | 水晶 · 胜负结算 | 打爆水晶后整屏 | `VICTORY` / `DEFEAT` + 用时 + 拆塔数 + 死亡数 + `Enter to restart` | `scripts/autoload/game_state.gd` 的 `finish_match`；`hud.gd` 的 `_on_match_ended` | `_check_structures` | 已可见 |
-| 一局 15:00 硬时限 | 无（应常驻 HUD 顶部中央） | 无预期画面；现在只有结算面板里出现 `time 15:00` | `game_state.gd` 的 `MATCH_TIME_LIMIT` / `match_time` / `_process` | `_check_time_limit` | **待补**：常驻倒计时，7 条验收见缺口 1 |
+| 一局 15:00 硬时限 | HUD 顶部正中常驻 `15:00` | 开局满值、每秒递减、`Esc` 停表、剩不足 1 分钟变红慢闪、归零判负、提前拆水晶停表、重开回满值 | `game_state.gd` 的 `MATCH_TIME_LIMIT` / `match_time`；`hud.gd` 的 `_update_clock` | `_check_hud_p0`（7 条）/ `_check_time_limit` | 已可见 |
 | 兵线 · 小兵本体 | 三条路上 | 小兵成队推进、遇敌停下互打；会从塔身与玩家身上穿过 | `scenes/actors/minion.tscn`；`scripts/actors/minion.gd` | `_check_minion_fight` / `_check_minion_walk` | 已可见；小兵没有血条，准星也不报它的血量（缺口 10） |
-| 兵线 · 波次节奏 | 无（应 HUD 顶部） | 无预期画面，只能数屏幕上冒了几个兵 | `scripts/world/minion_spawner.gd` 的 `time_to_next` / `FIRST_WAVE_DELAY` / `WAVE_INTERVAL` | `_check_minion_spawn` | **待补**：波次与下一波时间（缺口 3） |
+| 兵线 · 波次节奏 | HUD 顶部（倒计时下方） | 首波前 `FIRST WAVE 00:15`，之后 `WAVE 3  NEXT 00:12`，读数每秒递减 | `minion_spawner.gd` 的 `publish()`；`game_state.gd` 的 `wave_number` / `next_wave_in`；`hud.gd` 的 `_update_wave` | `_check_minion_spawn` / `_check_hud_p0` | 已可见 |
 | 兵线 · 每波构成与红方成长 | 无 | 只能数兵；没有"第几波""红方多了几个" | `minion_spawner.gd` 的 `melee_count` / `BASE_MELEE` / `MAX_EXTRA_MELEE`；`resources/minions/*.tres` | `_check_minion_spawn` | 部分可见（随缺口 3 一起补） |
 | 兵线 · 小兵目标优先级 | 无 | 无预期画面 | `minion.gd` 的 `target` / `_pick_target` | `_check_minion_fight` | 待补：F4 列出每个小兵当前 target（缺口 6） |
 | 兵线 · 小兵不打水晶 / 到门口停 | 三条路尽头的敌方基地门口 | 小兵停在基地平台外，不进基地、不打水晶 | `minion_spawner.gd` 的 `GOAL_Z_*`；`minion.gd` 的 `_advance` | `_check_minion_walk` | 文档可见（§3.2 已写），屏幕不补 |
@@ -160,9 +160,9 @@ godot --headless --path . res://tests/smoke_test.tscn
 | 训练靶 | 内环横廊 4 个靶子 | 打中闪白、打光消失、短暂后满血复位；准星显示靶子类型与血量 | `scripts/actors/dummy_target.gd`；`hud.gd` 的 `_describe_target` | `_check_shooting` | 已可见 |
 | 地图与三路 | 场上几何 | 灰盒地面、墙体、内环横廊；三条路一眼分得清 | `scripts/world/map.gd` 顶部常量表；`scenes/map/map.tscn` | `_check_assets_load` / 手测 | 已可见 |
 | 弹道线 | 每次开火 | 相机右下方拉一条线到命中点或射程尽头；塔开火也有 | `scripts/combat/tracer.gd`；`Events.tracer_requested` | `_check_shooting`（间接：命中/未命中分支） | 已可见 |
-| 拆塔数 / 死亡数 | 结算面板、死亡遮罩 | 结算显示拆塔数与死亡数；死亡遮罩显示累计死亡 | `game_state.gd` 的 `towers_destroyed` / `deaths` | `_check_structures` / `_check_damage_and_death` | 部分可见：局内没有计数（缺口 4） |
+| 拆塔数 / 死亡数 | HUD 右上角；结算面板、死亡遮罩 | 右上角常驻 `TOWERS 2/6`，拆一座立刻 +1；结算与死亡遮罩口径相同 | `game_state.gd` 的 `towers_destroyed` / `enemy_tower_total` / `deaths`；`hud.gd` 的 `_update_towers` | `_check_hud_p0` / `_check_structures` / `_check_damage_and_death` | 已可见 |
 
-统计：35 行数据；`已可见` 24 行、`部分可见` 4 行、`待补` 5 行、`待建` 1 行、`文档可见` 1 行。
+统计：35 行数据；`已可见` 28 行、`部分可见` 2 行、`待补` 3 行、`待建` 1 行、`文档可见` 1 行。
 纯内部件（`Health` / `Hourglass` / `TargetPicker` / `DamageReceiver` / `team`）不占行，按规范归「例外」。
 
 ---
@@ -171,9 +171,9 @@ godot --headless --path . res://tests/smoke_test.tscn
 
 排序原则：先补"看不懂局面就会骂人"的，再补"只有开发者难受"的。
 
-### P0 · 直接影响判断局势（玩家可见）
+### P0 · 直接影响判断局势（玩家可见）—— **4 条已全部完成**（见各条「已完成」）
 
-**1. 比赛倒计时（15:00 硬时限没有屏幕表现）— 最优先**
+**1. 比赛倒计时（15:00 硬时限没有屏幕表现）— ✅ 已完成**
 
 现状：`GameState.match_time` 在走，到上限判负，屏幕上只有结算面板的时间。
 注意：**判负规则不动**。设计稿已定"到点直接判负"，不改成比水晶血量或比拆塔数；这里只登记"倒计时可见"这一个缺口。
@@ -190,24 +190,28 @@ godot --headless --path . res://tests/smoke_test.tscn
 6. 提前打爆水晶则停表，结算用时不再增长。
 7. `Enter` 重开后回到满值。
 
-实现落点：`hud.gd` 每帧读 `GameState.match_time`（HUD 已引用 `GameState.Result`，走 autoload 不算破例）；数值仍只由 `MATCH_TIME_LIMIT` 决定，HUD 不存任何时间常量。冒烟补一条断言：HUD 显示的秒数与 `GameState.match_time` 一致。
+实现落点：`hud.gd` 的 `_update_clock()` 每帧读 `GameState.match_time`（走 autoload，不碰玩法节点）；数值仍只由 `MATCH_TIME_LIMIT` 决定，HUD 不存时间常量。
+**已完成**：`ClockLabel` 顶部正中，7 条验收全部在 `_check_hud_p0` / `_check_time_limit` 里有对应断言。
 
-**2. 水晶解锁 / "这一路打通了"没有反馈**
+**2. 水晶解锁 / "这一路打通了"没有反馈 — ✅ 已完成**
 
 现状：`Events.crystal_unlocked` 有信号但全工程没人订阅；只有打水晶那一刻才弹"先拆塔"。
 
 建议：`hud.gd` 订阅它，弹一次短横幅（例如 `MID LANE OPEN - CRYSTAL EXPOSED`），并在顶部留小标记表示哪几路已通。
 验收：拆掉一路双塔 → 横幅出现；`_check_structures` 补一条断言。
+**已完成**：`hud.gd` 订阅 `crystal_unlocked`，中央弹 `CRYSTAL UNLOCKED` 3 秒（暂停不走），同一次解锁只弹一次；`_check_hud_p0` 验了“只弹一次”和文案。
 
-**3. 兵线波次不可见**
+**3. 兵线波次不可见 — ✅ 已完成**
 
 现状：第一波和间隔都只在代码里，玩家毫无节奏感。
 建议：HUD 顶部一行波次与下一波时间，数据由 `minion_spawner` 通过新信号或 `GameState` 字段播出去（不许 HUD 直接去 `get_node` 找刷兵器）。
 验收：开局能看到倒数；`_check_minion_spawn` 补一条"首波前剩余时间在减少"。
+**已完成**：`minion_spawner.publish()` 把 `wave_number` / `next_wave_in` 写进 `GameState`，HUD 只读；`_check_hud_p0` 验了 `FIRST WAVE 00:15` → `WAVE 1 NEXT 00:2x`。
 
-**4. 局内没有拆塔数 / 死亡数**
+**4. 局内没有拆塔数 / 死亡数 — ✅ 已完成**
 
 建议：和倒计时同一行放敌方塔计数（`TOWERS 2/6`）；死亡数放结算即可。
+**已完成**：HUD 右上角常驻 `TOWERS n/6`（分母由 `GameState.enemy_tower_total` 统计，和结算同一个 `towers_destroyed` 口径）；死亡数仍在死亡遮罩与结算里。
 
 ### P1 · 调试效率（开发者可见）
 
