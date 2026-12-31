@@ -162,7 +162,7 @@ func _handle_weapon() -> void:
 	if Input.is_action_pressed("fire"):
 		weapon.try_fire()
 	if Input.is_action_just_pressed("reload"):
-		weapon.start_reload()
+		weapon.request_reload()
 
 ## 挨一下：amount 掉血，from_position 是伤害来源的世界坐标（不知道就传 Vector3.INF）。
 ## 所有对玩家的伤害都走这里，HUD 才能收到受击方向。

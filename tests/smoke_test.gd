@@ -13,6 +13,7 @@ const Crystal = preload("res://scripts/world/crystal.gd")
 const PlayerController = preload("res://scripts/actors/player_controller.gd")
 const DummyTarget = preload("res://scripts/actors/dummy_target.gd")
 const HitscanWeapon = preload("res://scripts/combat/hitscan_weapon.gd")
+const Hourglass = preload("res://scripts/components/hourglass.gd")
 const Hud = preload("res://scripts/ui/hud.gd")
 const HealthBar3D = preload("res://scripts/world/health_bar_3d.gd")
 const WeaponStats = preload("res://scripts/combat/weapon_stats.gd")
@@ -36,6 +37,7 @@ func _run_all() -> void:
 	# --- 启动 / 加载检查（不依赖游戏已跑起来） ---
 	_check_startup()
 	_check_assets_load()
+	await _check_hourglass_component()
 
 	var match_scene: Node = load("res://scenes/match/match.tscn").instantiate()
 	add_child(match_scene)
@@ -70,6 +72,7 @@ func _run_all() -> void:
 	await _check_shooting(camera, weapon, target, target_health, target_hitbox)
 	await _check_reload(weapon, hud)
 	await _check_spread(weapon)
+	await _check_reload_race(weapon)
 	# 把相机放回玩家头上：后面塔 / 水晶的瞄准都按"相机在眼睛高度"来算
 	camera.position = Vector3.ZERO
 
@@ -293,8 +296,8 @@ func _check_shooting(camera: Camera3D, weapon: HitscanWeapon, target: DummyTarge
 ## 换弹：HUD 能看到进度，结束后补满并收起提示
 func _check_reload(weapon: HitscanWeapon, hud: Hud) -> void:
 	var ammo_check := weapon.ammo
-	weapon.start_reload()
-	_check(weapon.is_reloading(), "换弹开始")
+	weapon.request_reload()
+	_check(weapon.hourglass.is_running(), "换弹开始")
 	await _wait_process_frames(2)
 	var reload_label: Label = hud.get_node("ReloadLabel")
 	_check(reload_label.visible and reload_label.text.contains("%"), "HUD 显示换弹进度（%s）" % reload_label.text)
@@ -302,6 +305,137 @@ func _check_reload(weapon: HitscanWeapon, hud: Hud) -> void:
 	_check(weapon.ammo == weapon.stats.mag_size, "换弹结束弹匣补满（%d -> %d）" % [ammo_check, weapon.ammo])
 	await _wait_process_frames(2)
 	_check(not reload_label.visible, "换弹结束后 HUD 收起进度提示")
+
+## 沙漏组件纯 API（不依赖游戏）：重复 start 不重置、到期只结算一次、cancel 后不再 finished、查询无副作用
+func _check_hourglass_component() -> void:
+	var glass: Hourglass = Hourglass.new()
+	add_child(glass)
+	var started := [0]
+	var finished := [0]
+	var cancelled := [0]
+	glass.started.connect(func(_duration: float) -> void: started[0] += 1)
+	glass.finished.connect(func() -> void: finished[0] += 1)
+	glass.cancelled.connect(func() -> void: cancelled[0] += 1)
+
+	glass.duration = 0.05
+	_check(glass.start(), "沙漏 start 第一次返回 true")
+	_check(not glass.start(), "沙漏 start 第二次返回 false")
+	_check(started[0] == 1, "重复 start 只发一次 started（%d）" % started[0])
+	_check(glass.finish_if_done() == false, "没到点不结算（finish_if_done=false）")
+	_check(is_equal_approx(glass.remaining(), 0.05) or (glass.remaining() > 0.0 and glass.remaining() <= 0.05),
+		"remaining 在跑时是剩余秒数（%.3f）" % glass.remaining())
+
+	await get_tree().create_timer(0.12).timeout
+	_check(glass.finish_if_done(), "到点结算返回 true")
+	_check(glass.finish_if_done() == false, "一次 start 只给一次 true")
+	_check(finished[0] == 1, "finished 只发一次（%d）" % finished[0])
+	_check(not glass.is_running() and is_equal_approx(glass.progress(), 0.0), "结算后不在跑、progress 归 0")
+
+	glass.duration = 0.1
+	glass.start()
+	glass.cancel()
+	_check(cancelled[0] == 1 and not glass.is_running(), "cancel 只发一次 cancelled 并停表")
+	await get_tree().create_timer(0.2).timeout
+	_check(glass.finish_if_done() == false and finished[0] == 1, "cancel 后不会再 finished")
+
+	glass.duration = 0.0
+	_check(glass.start() == false, "duration<=0 不启动（会打一条预期 warning）")
+	_check(not glass.is_running(), "duration<=0 后状态仍是未运行")
+
+	glass.duration = 1.0
+	glass.start()
+	var progress_a: float = glass.progress()
+	var remaining_a: float = glass.remaining()
+	for i in 5:
+		glass.progress()
+		glass.remaining()
+	_check(is_equal_approx(glass.progress(), progress_a) and is_equal_approx(glass.remaining(), remaining_a),
+		"progress / remaining 是纯查询，不变也不结算")
+	_check(glass.is_running(), "查询不会把沙漏结算掉")
+	glass.cancel()
+	glass.queue_free()
+
+## 换弹 ↔ 一直按住开火（RT1~RT4）
+func _check_reload_race(weapon: HitscanWeapon) -> void:
+	var glass = weapon.hourglass
+	var started := [0]
+	var finished := [0]
+	var cancelled := [0]
+	var fired := [0]
+	glass.started.connect(func(_duration: float) -> void: started[0] += 1)
+	glass.finished.connect(func() -> void: finished[0] += 1)
+	glass.cancelled.connect(func() -> void: cancelled[0] += 1)
+	weapon.fired.connect(func(_spread: float) -> void: fired[0] += 1)
+
+	# --- RT1：换弹期间每帧都按着左键（等价于一直按住 fire），也要能换完并接着开火 ---
+	var filled_ammo := [-1]
+	Events.reload_finished.connect(func() -> void: filled_ammo[0] = weapon.ammo)
+	weapon.ammo = 0
+	var fired_at_rt1: int = fired[0]
+	var started_at_rt1: int = started[0]
+	weapon.request_reload()
+	var deadline := Time.get_ticks_msec() + int((weapon.stats.reload_time + 0.3) * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		await get_tree().physics_frame
+		if not glass.is_running():
+			break
+		weapon.try_fire()
+	_check(filled_ammo[0] == weapon.stats.mag_size, "RT1 按住开火也能换完：换完那一刻弹匣补到 %d" % filled_ammo[0])
+	_check(not glass.is_running(), "RT1 换完后沙漏停转")
+	_check(started[0] == started_at_rt1 + 1, "RT1 换弹只开始一次（started +%d）" % (started[0] - started_at_rt1))
+	weapon.try_fire()
+	_check(fired[0] > fired_at_rt1 and weapon.ammo > 0,
+		"RT1 换完立刻能接着开枪（fired +%d，ammo=%d）" % [fired[0] - fired_at_rt1, weapon.ammo])
+
+	# --- RT2：换完之后再连续请求换弹 / 开火，不会把换弹重启，也不会把弹匣清空 ---
+	weapon.refill()
+	var started_at_rt2: int = started[0]
+	for i in 3:
+		weapon.request_reload()
+	_check(started[0] == started_at_rt2, "RT2 弹匣满时 request_reload 不启动换弹")
+	_check(not glass.is_running(), "RT2 没有多余的换弹在跑")
+	_check(weapon.ammo == weapon.stats.mag_size, "RT2 弹匣仍是满的（%d）" % weapon.ammo)
+	var fired_at_rt2: int = fired[0]
+	await get_tree().create_timer(0.15).timeout   # 等过上一发的最小射速间隔
+	for i in 2:
+		weapon.try_fire()
+	_check(fired[0] == fired_at_rt2 + 1, "RT2 同帧连点 2 次只打出 1 发（射速限制）")
+	_check(started[0] == started_at_rt2, "RT2 开火没有再触发换弹（started 仍 %d）" % started[0])
+	_check(weapon.ammo == weapon.stats.mag_size - 1, "RT2 只少 1 发（ammo=%d）" % weapon.ammo)
+
+	# --- RT3：换弹中开火全被拦住，换完当帧能打一发 ---
+	weapon.ammo = 0
+	weapon.request_reload()
+	var fired_at_rt3: int = fired[0]
+	for i in 10:
+		weapon.try_fire()
+	_check(weapon.ammo == 0 and fired[0] == fired_at_rt3, "RT3 换弹中开火全被拦住（ammo=%d fired+%d）" % [weapon.ammo, fired[0] - fired_at_rt3])
+	_check(glass.is_running(), "RT3 换弹还在跑")
+	var rt3_deadline := Time.get_ticks_msec() + int((weapon.stats.reload_time + 0.5) * 1000.0)
+	while glass.is_running() and Time.get_ticks_msec() < rt3_deadline:
+		await get_tree().physics_frame
+	_check(weapon.ammo == weapon.stats.mag_size, "RT3 换完弹匣是满的（%d）" % weapon.ammo)
+	var fired_before_shot: int = fired[0]
+	weapon.try_fire()
+	_check(fired[0] == fired_before_shot + 1 and weapon.ammo == weapon.stats.mag_size - 1,
+		"RT3 换完立刻开火：fired +%d，ammo=%d" % [fired[0] - fired_before_shot, weapon.ammo])
+
+	# --- RT4：复活 refill 取消换弹，之后不会再有二次装填 ---
+	weapon.ammo = 5
+	var started_at_rt4: int = started[0]
+	var cancelled_at_rt4: int = cancelled[0]
+	var finished_at_rt4: int = finished[0]
+	weapon.request_reload()
+	_check(glass.is_running(), "RT4 换弹已开始")
+	weapon.refill()
+	_check(not glass.is_running(), "RT4 refill 取消换弹")
+	_check(weapon.ammo == weapon.stats.mag_size, "RT4 refill 补满弹匣（%d）" % weapon.ammo)
+	_check(started[0] == started_at_rt4 + 1, "RT4 换弹只开始一次")
+	_check(cancelled[0] == cancelled_at_rt4 + 1, "RT4 发出一次 cancelled（%d）" % (cancelled[0] - cancelled_at_rt4))
+	await get_tree().create_timer(weapon.stats.reload_time + 0.3).timeout
+	_check(weapon.ammo == weapon.stats.mag_size, "RT4 过一个换弹周期后弹匣仍是满的（%d）" % weapon.ammo)
+	_check(finished[0] == finished_at_rt4, "RT4 取消后没有多余的 finished")
+
 
 ## 连射扩散：越打越散，停火自己收回
 func _check_spread(weapon: HitscanWeapon) -> void:

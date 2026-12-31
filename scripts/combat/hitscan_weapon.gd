@@ -3,9 +3,11 @@ extends Node3D
 ## 关键点：射线起点用相机而不是枪口，保证"准星指哪打哪"。
 ## 只查 world + hitbox 两层，命中后由 Hitbox 自己处理伤害与阵营，本脚本不认识任何单位类型。
 ## 手感：连射越打越散，停火自动收回（扩散值只存在这里，HUD 通过 Events 收播）。
+## 换弹计时交给子节点沙漏（Hourglass）：这里只决定"什么时候开始换弹、换完了补弹"。
 
 const Hitbox = preload("res://scripts/components/hitbox.gd")
 const WeaponStats = preload("res://scripts/combat/weapon_stats.gd")
+const Hourglass = preload("res://scripts/components/hourglass.gd")
 
 ## 真正打出一发时发出（玩家控制器拿它做后坐力）。
 signal fired(spread_deg: float)
@@ -24,9 +26,10 @@ signal ammo_changed(current: int, size: int)
 ## 弹匣内剩余子弹。
 var ammo := 0
 
+@onready var hourglass: Hourglass = $Hourglass
+
 var _camera: Camera3D
 var _next_fire_at := 0.0
-var _reload_ends_at := 0.0
 var _aim_left := 0.0
 ## 当前连射扩散（度），停火时按 bloom_recover_per_sec 回落。
 var _bloom := 0.0
@@ -38,64 +41,16 @@ func _ready() -> void:
 	if stats == null:
 		push_error("HitscanWeapon 没有配置 WeaponStats")
 		return
-	ammo = stats.mag_size
-	ammo_changed.emit(ammo, stats.mag_size)
-
-## 扣一次扳机。射速、弹药、换弹都在这里拦住，调用方可以每帧无脑调用。
-func try_fire() -> void:
-	if stats == null or is_reloading():
-		return
-	if _now() < _next_fire_at:
-		return
-	if ammo <= 0:
-		start_reload()
-		return
-
-	_next_fire_at = _now() + stats.fire_interval()
-	ammo -= 1
-	_shoot()
-	fired.emit(current_spread_deg())
-	ammo_changed.emit(ammo, stats.mag_size)
-	if ammo == 0:
-		start_reload()
-
-func start_reload() -> void:
-	if stats == null or is_reloading() or ammo == stats.mag_size:
-		return
-	_reload_ends_at = _now() + stats.reload_time
-	Events.reload_started.emit(stats.reload_time)
-
-func is_reloading() -> bool:
-	return stats != null and _now() < _reload_ends_at
-
-## 换弹进度 0~1（没在换弹时为 -1，HUD 用）。
-func reload_progress() -> float:
-	if not is_reloading():
-		return -1.0
-	return 1.0 - (_reload_ends_at - _now()) / stats.reload_time
-
-## 当前总散布角（度）：基础散布 + 连射扩散。
-func current_spread_deg() -> float:
-	return 0.0 if stats == null else stats.spread_deg + _bloom
-
-## 复活时把弹匣补满（不播换弹动画）。
-func refill() -> void:
-	if stats == null:
-		return
-	_reload_ends_at = 0.0
-	_bloom = 0.0
-	ammo = stats.mag_size
-	ammo_changed.emit(ammo, stats.mag_size)
-	Events.reload_finished.emit()
-	Events.spread_changed.emit(current_spread_deg())
+	# 换弹：沙漏计时，这里只接信号。finished 里先补弹再广播，HUD 才不会看到"换完了弹匣还空"。
+	hourglass.duration = stats.reload_time
+	hourglass.started.connect(_on_reload_started)
+	hourglass.finished.connect(_on_reload_finished)
+	hourglass.cancelled.connect(_on_reload_cancelled)
+	_fill_mag()
 
 func _physics_process(delta: float) -> void:
-	# 换弹结束：弹匣补满
-	if _reload_ends_at > 0.0 and not is_reloading():
-		_reload_ends_at = 0.0
-		ammo = stats.mag_size
-		ammo_changed.emit(ammo, stats.mag_size)
-		Events.reload_finished.emit()
+	# 到期就结算：无论这一帧是武器自己先跑还是玩家输入先跑，换弹都能收掉
+	hourglass.finish_if_done()
 
 	# 连射扩散回落
 	if stats != null and _bloom > 0.0:
@@ -108,6 +63,62 @@ func _process(delta: float) -> void:
 		return
 	_aim_left = aim_probe_interval
 	_probe_aim()
+
+## 扣一次扳机。射速、弹药、换弹都在这里拦住，调用方可以每帧无脑调用。
+func try_fire() -> void:
+	# 先结算：上一帧刚换完的话，这一发要按满弹匣打出去
+	hourglass.finish_if_done()
+	if stats == null or hourglass.is_running():
+		return
+	if _now() < _next_fire_at:
+		return
+	if ammo <= 0:
+		request_reload()
+		return
+
+	_next_fire_at = _now() + stats.fire_interval()
+	ammo -= 1
+	_shoot()
+	fired.emit(current_spread_deg())
+	ammo_changed.emit(ammo, stats.mag_size)
+	if ammo == 0:
+		request_reload()
+
+## 请求换弹：已经在换、弹匣是满的都不重开；返回是否真的开始了。
+func request_reload() -> bool:
+	hourglass.finish_if_done()
+	if stats == null or hourglass.is_running() or ammo >= stats.mag_size:
+		return false
+	hourglass.duration = stats.reload_time
+	return hourglass.start()
+
+## 复活时把弹匣补满、取消正在进行的换弹（不播换弹动画）。
+func refill() -> void:
+	_bloom = 0.0
+	_fill_mag()
+	hourglass.cancel()
+	Events.spread_changed.emit(current_spread_deg())
+
+## 补弹只在这里做：弹匣填满并广播。
+func _fill_mag() -> void:
+	if stats == null:
+		return
+	ammo = stats.mag_size
+	ammo_changed.emit(ammo, stats.mag_size)
+
+func _on_reload_started(duration: float) -> void:
+	Events.reload_started.emit(duration)
+
+func _on_reload_finished() -> void:
+	_fill_mag()
+	Events.reload_finished.emit()
+
+func _on_reload_cancelled() -> void:
+	Events.reload_finished.emit()
+
+## 当前总散布角（度）：基础散布 + 连射扩散。
+func current_spread_deg() -> float:
+	return 0.0 if stats == null else stats.spread_deg + _bloom
 
 ## 沿准星打一条"只看命中体"的射线，把指着的单位告诉 HUD（墙会挡住，所以也能查 body）。
 func _probe_aim() -> void:

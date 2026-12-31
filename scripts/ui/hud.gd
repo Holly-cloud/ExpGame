@@ -27,8 +27,10 @@ var _kill_until := 0.0
 var _damage_until := 0.0
 var _damage_dir := Vector3.ZERO
 var _spread := 0.0
-var _reload_ends_at := 0.0
-var _reload_duration := 0.0
+## 换弹提示：只由 reload_started / reload_finished 事件开关，进度自己按 delta 走（暂停不动）。
+var _reload_showing := false
+var _reload_elapsed := 0.0
+var _reload_total := 0.0
 var _dead := false
 var _respawn_left := 0.0
 var _deaths := 0
@@ -78,11 +80,13 @@ func _process(delta: float) -> void:
 		_death_label.text = "YOU DIED\nrespawning in %.1fs\ndeaths: %d" % [_respawn_left, _deaths]
 	_death_label.visible = _dead
 
-	var reloading := _now() < _reload_ends_at
+	var reloading := _reload_showing
 	_reload_label.visible = reloading
 	if reloading:
-		var progress := 1.0 - (_reload_ends_at - _now()) / maxf(_reload_duration, 0.01)
-		_reload_label.text = "RELOADING  %d%%" % roundi(clampf(progress, 0.0, 1.0) * 100.0)
+		if not get_tree().paused:
+			_reload_elapsed += delta
+		var progress := clampf(_reload_elapsed / maxf(_reload_total, 0.01), 0.0, 1.0)
+		_reload_label.text = "RELOADING  %d%%" % roundi(progress * 100.0)
 	queue_redraw()
 
 func _draw() -> void:
@@ -186,7 +190,7 @@ func _on_player_died(_delay: float, deaths: int) -> void:
 	_dead = true
 	_deaths = deaths
 	_respawn_left = _delay
-	_reload_ends_at = 0.0
+	_reload_showing = false
 
 func _on_player_respawned() -> void:
 	_dead = false
@@ -197,11 +201,13 @@ func _on_spread_changed(spread_deg: float) -> void:
 	_spread = spread_deg
 
 func _on_reload_started(duration: float) -> void:
-	_reload_duration = duration
-	_reload_ends_at = _now() + duration
+	_reload_showing = true
+	_reload_elapsed = 0.0
+	_reload_total = duration
 
 func _on_reload_finished() -> void:
-	_reload_ends_at = 0.0
+	_reload_showing = false
+	_reload_elapsed = 0.0
 
 ## 结算：胜/负 + 用时 + 拆塔数 + 死亡次数。
 func _on_match_ended(result: int, time: float, towers: int, deaths: int) -> void:

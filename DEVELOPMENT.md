@@ -44,7 +44,7 @@ godot --path . -e -w           # 打开编辑器并加载主场景
 # 无头跑 60 帧后退出：只想确认"启动没报错"时用
 godot --headless --path . --quit-after 60
 
-# 自动验收（105 项：启动/加载检查 + 真实物理/射击/塔/水晶检查，逐条打印 PASS/FAIL）
+# 自动验收（141 项：启动/加载检查 + 真实物理/射击/塔/水晶检查，逐条打印 PASS/FAIL）
 godot --headless --path . res://tests/smoke_test.tscn
 ```
 
@@ -52,13 +52,13 @@ godot --headless --path . res://tests/smoke_test.tscn
 - 本机窗口渲染：VM 里没有 Vulkan / D3D12 时 Godot 会自动回退 OpenGL 兼容模式；要强制兼容模式加 `--rendering-method gl_compatibility`。
   截图即用兼容模式截的（`docs/screenshots/48_*.png`），真机有 GPU 时默认 Forward+ 即可。
 
-### 2.1 自动化测试覆盖（105 项）
+### 2.1 自动化测试覆盖（141 项）
 
 - **91 项原有行为检查**：移动/刹车、跳跃/小跳截断、后坐力、射击/射速/距离衰减/打墙、换弹进度、连射扩散、
   受击/低血/死亡/复活、塔数量与阵营、友军免伤、塔射程/视线/伤害/血条/摧毁、水晶无敌与解锁、胜负与计时冻结、暂停等。
 - **14 项启动 / 加载检查**：引擎为 4.8、主场景/4.8 特性标记、窗口 1600×900、Forward+、Jolt Physics 显式设置、
   60 物理帧、六个碰撞层名、九个输入动作、自动加载就绪、16 个脚本全部可解析、9 个场景全部可加载、`main.tscn` 能实例化且结构完整。
-- 冷启动验证步骤与日志见 `docs/logs/4.8_cold_start.txt`：干净目录（无 `.godot`）→ 按本文首次导入 → 主场景跑 60 帧 → 105 项全过，零报错。
+- 冷启动验证步骤与日志见 `docs/logs/4.8_cold_start.txt`：干净目录（无 `.godot`）→ 按本文首次导入 → 主场景跑 60 帧 → 141 项全过，零报错。
 
 ## 3. 操作
 
@@ -112,7 +112,7 @@ scenes/actors/player.tscn     玩家：CharacterBody3D + Head + Camera3D + Rifle
 scenes/actors/dummy_target.tscn  靶子：StaticBody3D + Mesh + Health + Hitbox
 scenes/combat/rifle.tscn      武器节点（挂在相机下）
 scenes/ui/hud.tscn            HUD：准星、血量、弹药、提示、暂停面板
-scripts/**/*.gd               16 个 GDScript 源文件（清单见下）
+scripts/**/*.gd               17 个 GDScript 源文件（清单见下）
 scripts/**/*.gd.uid           4.8 为每个脚本生成的 UID 侧车文件（提交入库）
 scripts/autoload/events.gd    全局信号总线（HUD 与玩法唯一的连接点）
 scripts/autoload/game_state.gd 比赛状态 / 计时 / 暂停 / 重开
@@ -120,6 +120,7 @@ scripts/components/team.gd          阵营常量（preload 引用，无 class_na
 scripts/components/health.gd        可挂载血量组件
 scripts/components/hitbox.gd        受击判定区（阵营免伤、伤害倍率在这里）
 scripts/components/target_selector.gd 索敌组件：5Hz 刷新、阵营过滤、小兵优先、视线判定
+scripts/components/hourglass.gd     沙漏组件：只管一段固定时长的等待（换弹计时用它）
 scripts/combat/weapon_stats.gd  武器数值 Resource（含连射扩散）
 scripts/combat/hitscan_weapon.gd 瞬时射线武器（射速、弹药、换弹、散布、连射扩散、准星探测）
 scripts/combat/tracer.gd      弹道线可视化（零资产）
@@ -130,7 +131,7 @@ scripts/world/tower.gd        防御塔行为：索敌、射程、开火、被�
 scripts/world/crystal.gd      水晶行为：无敌开关、被摧毁上报
 scripts/world/health_bar_3d.gd 世界空间血条（面向相机、按比例缩放）
 scripts/ui/hud.gd             自绘准星/血条 + 受击红晕 + 换弹进度 + 死亡遮罩 + 结算 + 目标标签
-tests/smoke_test.tscn/.gd     无头冒烟测试（105 项，不参与导出）
+tests/smoke_test.tscn/.gd     无头冒烟测试（141 项，不参与导出）
 docs/阶段0验收摘要.md          阶段 0 验收对照表与复现步骤（历史记录）
 docs/阶段1验收摘要.md          阶段 1 验收清单、参数化清单与取舍记录（历史记录）
 docs/阶段2验收摘要.md          阶段 2（4.3 时期）验收清单、塔/水晶参数与取舍记录（历史记录）
