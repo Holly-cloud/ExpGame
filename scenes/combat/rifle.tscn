@@ -1,8 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/combat/hitscan_weapon.gd" id="1_weapon"]
-[ext_resource type="Resource" path="res://resources/weapons/rifle.tres" id="2_stats"]
+[ext_resource type="Script" path="res://scripts/combat/hitscan_weapon.gd" id="1_8qjk3"]
+[ext_resource type="Resource" path="res://resources/weapons/rifle.tres" id="2_mtqti"]
 
-[node name="Rifle" type="Node3D"]
-script = ExtResource("1_weapon")
-stats = ExtResource("2_stats")
+[node name="Rifle" type="Node3D" unique_id=1658417076]
+script = ExtResource("1_8qjk3")
+stats = ExtResource("2_mtqti")

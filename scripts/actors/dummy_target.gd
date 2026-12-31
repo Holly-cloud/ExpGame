@@ -1,7 +1,9 @@
-class_name DummyTarget
 extends StaticBody3D
 ## 灰盒靶子：站着不动挨打，用来验证"准星指哪打哪"。
 ## 受击闪白 + 击毁后 2 秒自动复位，方便连续测试。
+
+const Health = preload("res://scripts/core/health.gd")
+const Hitbox = preload("res://scripts/core/hitbox.gd")
 
 ## hitbox 所在的物理层（第 5 层 = 值 16），死亡时摘掉，复位时放回。
 const HITBOX_LAYER := 16
@@ -20,6 +22,8 @@ var _base_color := Color.WHITE
 var _flash_token := 0
 
 func _ready() -> void:
+	# HUD 靠这个组识别"训练靶"，不需要认识脚本类型
+	add_to_group("dummies")
 	# 复制一份材质，避免改颜色时把其它靶子一起改了
 	var source := mesh.get_active_material(0) as StandardMaterial3D
 	if source != null:

@@ -1,11 +1,12 @@
-# FPS-MOBA · 阶段 2 三路塔与水晶（灰盒）
+# FPS-MOBA · 阶段 2 三路塔与水晶（灰盒 · Godot 4.8）
 
-3D 第一人称射击 + 三路推塔游戏的**阶段 2 可玩构建**：Godot 4 + 纯 GDScript + 零插件。
-本阶段交付：**三路灰盒地图、每路 2 座防御塔、双方基地水晶、阵营归属、摧毁与胜负判定**——
+3D 第一人称射击 + 三路推塔游戏的**阶段 2 可玩构建**：Godot 4.8 原生工程 + 纯 GDScript + 零插件。
+本阶段功能与 main `17b0895` 对齐：**三路灰盒地图、每路 2 座防御塔、双方基地水晶、阵营归属、摧毁与胜负判定**——
 玩家能从己方基地一路推到敌方水晶，敌方塔会还击，血量归零会死，拆完一路双塔水晶才解锁，打爆水晶即结算。
 
-> 兵线、小兵、野怪、经济不在本阶段（见文末「已知限制」）。
-> 阶段划分口径见 `docs/阶段2验收摘要.md` 第零节。
+> 兵线、小兵、野怪、经济不在本阶段（见「范围与已知限制」）。
+> 阶段划分口径见 `docs/阶段2验收摘要.md` 第零节；4.8 重写的验收记录与旧版/新版对照见 `docs/4.8重写验收摘要.md`。
+> 根目录 `README.md` 由项目负责人自己维护，开发说明以本文件为准。
 
 ---
 
@@ -13,11 +14,19 @@
 
 | 项 | 说明 |
 | --- | --- |
-| 引擎 | **Godot 4.3 稳定版（标准版，非 .NET）**，官网下载压缩包解压即用，不需要安装 |
+| 引擎 | **Godot 4.8 稳定版（标准版，非 .NET）**，官网下载压缩包解压即用，不需要安装；不再使用 4.3 |
+| 版本确认 | `godot --version` 应输出 `4.8.stable.official.*`（本工程验证版本：`4.8.stable.official.6b1d9928d`） |
 | 插件 | 无（`addons/` 为空） |
-| 导出模板 | 只在「导出可执行文件」时需要，一次性下载约 1 GB |
+| 导出模板 | 只在「导出可执行文件」时需要，4.8 stable 模板约 1.35 GB（解压到 `%APPDATA%\Godot\export_templates\4.8.stable\`） |
 
-打开项目：Godot 启动器 → `Import` → 选中本目录的 `project.godot` → `F5` 运行。
+**第一次用 Godot 4.8 打开 / 导入一次：**
+
+1. 用 Godot 4.8 启动器 → `Import` → 选中本目录的 `project.godot`，等编辑器右下角的导入完成（生成 `.godot/` 缓存和导入资源），再按 `F5`。
+2. 命令行等价做法：`godot --headless --path . --import`，完成后再运行游戏。
+
+> 说明：`.uid` 侧车文件（脚本）和 `.import` 文件都已入库；`.godot/` 与 `build/` 不入库。
+> 本工程的所有脚本**不写 `class_name`**，跨脚本引用全部用 `preload("res://...")`，所以就算还没导入、没有 `.godot` 类缓存，
+> 主场景与冒烟测试也能直接跑（已实测）；第一次导入仍然是推荐流程，编辑器、资源缩略图和 4.8 的 UID 缓存需要它。
 
 ## 2. 运行方式
 
@@ -26,15 +35,24 @@ godot --path .                 # 直接运行游戏
 godot --path . --editor        # 打开编辑器
 godot --path . -e -w           # 打开编辑器并加载主场景
 
-# 无头跑 200 帧后退出：只想确认"启动没报错"时用
-godot --headless --path . --quit-after 200
+# 无头跑 60 帧后退出：只想确认"启动没报错"时用
+godot --headless --path . --quit-after 60
 
-# 自动验收（91 项真实物理/射击/塔/水晶检查，逐条打印 PASS/FAIL）
+# 自动验收（105 项：启动/加载检查 + 真实物理/射击/塔/水晶检查，逐条打印 PASS/FAIL）
 godot --headless --path . res://tests/smoke_test.tscn
 ```
 
-> **新克隆 / 新拷入的工程先导入一次**（生成 `.godot/` 里的类缓存，否则自定义 `class_name` 会报"找不到类型"）：
-> `godot --headless --path . --import`。用编辑器打开项目会自动完成同样的导入。
+- 退出码 `0` = 全部通过；日志里没有 `SCRIPT ERROR` / `Parse Error` / `ERROR` / `WARNING` 也算通过条件之一（见 `docs/logs/`）。
+- 本机窗口渲染：VM 里没有 Vulkan / D3D12 时 Godot 会自动回退 OpenGL 兼容模式；要强制兼容模式加 `--rendering-method gl_compatibility`。
+  截图即用兼容模式截的（`docs/screenshots/48_*.png`），真机有 GPU 时默认 Forward+ 即可。
+
+### 2.1 自动化测试覆盖（105 项）
+
+- **91 项原有行为检查**：移动/刹车、跳跃/小跳截断、后坐力、射击/射速/距离衰减/打墙、换弹进度、连射扩散、
+  受击/低血/死亡/复活、塔数量与阵营、友军免伤、塔射程/视线/伤害/血条/摧毁、水晶无敌与解锁、胜负与计时冻结、暂停等。
+- **14 项启动 / 加载检查**：引擎为 4.8、主场景/4.8 特性标记、窗口 1600×900、Forward+、Jolt Physics 显式设置、
+  60 物理帧、六个碰撞层名、九个输入动作、自动加载就绪、16 个脚本全部可解析、9 个场景全部可加载、`main.tscn` 能实例化且结构完整。
+- 冷启动验证步骤与日志见 `docs/logs/4.8_cold_start.txt`：干净目录（无 `.godot`）→ 按本文首次导入 → 主场景跑 60 帧 → 105 项全过，零报错。
 
 ## 3. 操作
 
@@ -57,23 +75,23 @@ godot --headless --path . res://tests/smoke_test.tscn
 - **塔的阵营**：整座塔都染成阵营色（我方亮蓝、敌方亮红），塔顶和地面底座还带自发光，
   俯视或隔半张地图也能一眼分清；准星指到塔时屏幕中央会显示 `FRIENDLY TOWER`（蓝）/`ENEMY TOWER`（红）和它的当前血量。
 - 走进敌方塔 30m 内就会被塔打（150 伤害 / 1.2s），隔墙打不到；塔顶有血条，打光 5000 血塔就废（停火、留残骸、不复活）。
-- **我方塔和水晶打不掉**：打上去不掉血，准星变蓝并提示 `NO DAMAGE`（以前能把自己塔打掉，是 bug）。
+- **我方塔和水晶打不掉**：打上去不掉血，准星变蓝并提示 `NO DAMAGE`。
 - **任意一路的两座红塔都拆掉后，敌方水晶才解锁**；没解锁时打水晶不掉血，HUD 会提示先拆塔。
 - 打爆敌方水晶 → `VICTORY`；己方水晶被拆 → `DEFEAT`；结算面板显示用时、拆塔数、死亡次数，回车重开。
 - 现在没有兵线，所以敌方塔只打你，没有小兵帮你挡枪——这是本阶段的已知取舍。
 
-靶场（4 个靶子）挪到了**内环横廊**：X 43–53、Z 21–30，离出生点约 23–29 米，全在满伤射程内
-（25 伤害一发，4 发击毁；2 秒自动复位）。挪出来是因为它们原来站在中路正中，
-压中路时子弹会先打在靶子上，看起来像"打塔没伤害"。
+靶场（4 个靶子）在**内环横廊**：X 43–53、Z 21–30，离出生点约 23–29 米，全在满伤射程内
+（25 伤害一发，4 发击毁；2 秒自动复位）。靶子不在中路走廊里，压中路时不会挡枪。
 
 死亡与复活：血量归零后屏幕变红并显示 `YOU DIED` 与倒计时，**8 秒后**在出生点满血复活（弹匣同时补满）；
 死亡期间不能移动、不能开火。靶场里没有会反击的单位，所以想验证这条链路请按 `F2`。
 
-## 4. 目录结构（阶段 1 实际存在的文件）
+## 4. 目录结构
 
 ```
-project.godot                 项目设置：输入映射、碰撞层名、Autoload、窗口 1600x900
+project.godot                 4.8 工程设置：输入映射、碰撞层名、Autoload、窗口 1600x900、物理 Jolt / 60Hz、Forward+
 export_presets.cfg            Linux / Windows 导出配置
+icon.svg / icon.svg.import    工程图标（4.8 导入格式）
 assets/materials/*.tres       灰盒材质（只调颜色，改这里即可）
 resources/weapons/rifle.tres  步枪数值（改数值不改代码）
 scenes/main.tscn              入口场景，只做加载
@@ -85,27 +103,31 @@ scenes/actors/player.tscn     玩家：CharacterBody3D + Head + Camera3D + Rifle
 scenes/actors/dummy_target.tscn  靶子：StaticBody3D + Mesh + Health + Hitbox
 scenes/combat/rifle.tscn      武器节点（挂在相机下）
 scenes/ui/hud.tscn            HUD：准星、血量、弹药、提示、暂停面板
+scripts/**/*.gd               16 个 GDScript 源文件（清单见下）
+scripts/**/*.gd.uid           4.8 为每个脚本生成的 UID 侧车文件（提交入库）
 scripts/autoload/events.gd    全局信号总线（HUD 与玩法唯一的连接点）
 scripts/autoload/game_state.gd 比赛状态 / 计时 / 暂停 / 重开
-scripts/core/team.gd          阵营常量
+scripts/core/team.gd          阵营常量（preload 引用，无 class_name）
 scripts/core/health.gd        可挂载血量组件
-scripts/core/hitbox.gd        受击判定区（伤害倍率在这里）
+scripts/core/hitbox.gd        受击判定区（阵营免伤、伤害倍率在这里）
 scripts/core/target_selector.gd 索敌组件：5Hz 刷新、阵营过滤、小兵优先、视线判定
+scripts/combat/weapon_stats.gd  武器数值 Resource（含连射扩散）
+scripts/combat/hitscan_weapon.gd 瞬时射线武器（射速、弹药、换弹、散布、连射扩散、准星探测）
+scripts/combat/tracer.gd      弹道线可视化（零资产）
+scripts/actors/player_controller.gd 第一人称移动 / 跳跃 / 视角 / 开火 / 后坐力 / 受击 / 死亡复活
+scripts/actors/dummy_target.gd 靶子：闪白、击毁、复位（加入 `dummies` 组供 HUD 识别）
+scripts/world/graybox_map.gd  三路地图数据表 + 几何生成
 scripts/world/tower.gd        防御塔行为：索敌、射程、开火、被摧毁
 scripts/world/crystal.gd      水晶行为：无敌开关、被摧毁上报
 scripts/world/health_bar_3d.gd 世界空间血条（面向相机、按比例缩放）
-scripts/combat/weapon_stats.gd  武器数值 Resource（含连射扩散）
-scripts/combat/hitscan_weapon.gd 瞬时射线武器（射速、弹药、换弹、散布、连射扩散）
-scripts/combat/tracer.gd      弹道线可视化（零资产）
-scripts/actors/player_controller.gd 第一人称移动 / 跳跃 / 视角 / 开火 / 后坐力 / 受击 / 死亡复活
-scripts/actors/dummy_target.gd 靶子：闪白、击毁、复位
-scripts/world/graybox_map.gd  三路地图数据表 + 几何生成
-scripts/ui/hud.gd             自绘准星/血条 + 受击红晕 + 换弹进度 + 死亡遮罩
-tests/smoke_test.tscn/.gd     无头冒烟测试（91 项，不参与导出）
+scripts/ui/hud.gd             自绘准星/血条 + 受击红晕 + 换弹进度 + 死亡遮罩 + 结算 + 目标标签
+tests/smoke_test.tscn/.gd     无头冒烟测试（105 项，不参与导出）
 docs/阶段0验收摘要.md          阶段 0 验收对照表与复现步骤（历史记录）
 docs/阶段1验收摘要.md          阶段 1 验收清单、参数化清单与取舍记录（历史记录）
-docs/阶段2验收摘要.md          阶段 2 验收清单、塔/水晶参数与取舍记录
-docs/screenshots/              各阶段截图（`phase2fix_*` 是本轮打塔/阵营修复的证据）
+docs/阶段2验收摘要.md          阶段 2（4.3 时期）验收清单、塔/水晶参数与取舍记录（历史记录）
+docs/4.8重写验收摘要.md        4.8 原生重写验收：分支/提交、测试、冷启动、构建、截图、旧版/新版对照、已知差异
+docs/logs/                    4.8 冒烟测试与冷启动日志（纯文本）
+docs/screenshots/             各阶段截图；`48_*.png` 是 4.8 重写实拍（出生点/三路/敌我塔/水晶/HUD/胜负/俯视）
 ```
 
 ## 5. 手感与数值调参位置
@@ -119,8 +141,8 @@ docs/screenshots/              各阶段截图（`phase2fix_*` 是本轮打塔/�
 | FOV、近裁面 | `scenes/actors/player.tscn` → `Head/Camera3D` |
 | 伤害 / 射速 / 射程 / 基础散布 / 弹匣 / 换弹 | `resources/weapons/rifle.tres`（运行中改也即时生效） |
 | 连射扩散：每发增量 / 上限 / 回收速度 | 同上（`bloom_per_shot` / `max_bloom_deg` / `bloom_recover_per_sec`） |
-| 玩家血量 | `player.tscn` → `Health.max_hp` |
-| 靶子血量 / 复位时间 / 闪白时长 | `dummy_target.tscn` → `Health.max_hp` / `DummyTarget` 检查器 |
+| 玩家血量 | `scenes/actors/player.tscn` → `Health.max_hp` |
+| 靶子血量 / 复位时间 / 闪白时长 | `scenes/actors/dummy_target.tscn` → `Health.max_hp` / `DummyTarget` 检查器 |
 | 地图尺寸、三条路位置、横廊与墙体 | `scripts/world/graybox_map.gd` 顶部的常量（纯数据，改数字即可） |
 | 塔的位置 / 属于哪一路 / 属于哪方 | `scenes/match/match.tscn` 的 `Structures` 节点：每座塔的 `position`、`lane`、`team` |
 | 塔的阵营色（蓝/红） | `scripts/world/tower.gd` 顶部的 `BLUE_COLOR` / `RED_COLOR`（整座塔染色，塔顶和底座自发光） |
@@ -131,26 +153,34 @@ docs/screenshots/              各阶段截图（`phase2fix_*` 是本轮打塔/�
 | 索敌刷新频率 / 视线层 | 塔底下 `TargetSelector` 节点 |
 | 水晶血量 | `scenes/world/crystal.tscn` → `Health.max_hp`（6000） |
 | 血条宽度与颜色 | 塔/水晶的 `HealthBar` 节点 |
-| HUD 配色 / 张什么样 | `scripts/ui/hud.gd` 的 `_draw()`；文字在 `hud.tscn` |
+| HUD 配色 / 尺寸 | `scripts/ui/hud.gd` 的 `_draw()`；文字在 `hud.tscn` |
 | 低血量阈值 / 受击红晕时长 / 准星张开幅度 | `scripts/ui/hud.gd` 顶部的常量 |
 
-## 6. 读代码前需要知道的六条约定
+## 6. 读代码前需要知道的约定
 
-1. **射线只查 `world` + `hitbox` 两层**（`hit_mask = 1 | 16`），命中后交给 `Hitbox` 判断阵营与倍率。
+1. **不用 `class_name`，一律 `preload`**：每个脚本要用别的脚本时写
+   `const Team = preload("res://scripts/core/team.gd")`，类型标注也用这个常量（`var health: Health`）。
+   这样第一次打开工程、全局类缓存还没生成时也不会出现 `Identifier "Team" not declared` 之类的解析错误。
+2. **HUD 不认识具体脚本类型**：判断准星目标只用节点组和 `has_method()`——
+   `towers`（塔）、`crystals`（水晶）、`dummies`（训练靶）、`get_team()`（敌我）、`is_protected()`（水晶护盾）；
+   血量直接读目标子节点 `Health` 的 `current` / `max_hp`。想加新可瞄准单位，只要挂 `Hitbox` + `Health` 并进对应组。
+3. **射线只查 `world` + `hitbox` 两层**（`hit_mask = 1 | 16`），命中后交给 `Hitbox` 判断阵营与倍率。
    好处：武器代码不认识任何单位类型；要加"爆头"，多挂一个 `Hitbox` 调倍率即可。
-2. **射线起点是相机中心**（保证"准星指哪打哪"），弹道线起点比相机偏右下 0.6 m，只是为了让线可见。
-3. **HUD 只订阅 `Events`**，不持有玩家/靶子引用；删掉 `UI` 节点游戏照常运行。
-4. **地图是数据表生成的**：`graybox_map.gd` 里 `BLOCKED_X`（侧翼）与 `BLOCKED_Z`（基地/横廊之外）
+4. **射线起点是相机中心**（保证"准星指哪打哪"），弹道线起点比相机偏右下 0.6 m，只是为了让线可见。
+5. **HUD 只订阅 `Events`**，不持有玩家/玩法对象引用；删掉 `UI` 节点游戏照常运行。
+6. **地图是数据表生成的**：`graybox_map.gd` 里 `BLOCKED_X`（侧翼）与 `BLOCKED_Z`（基地/横廊之外）
    两组区间决定墙体，改地图不用在编辑器里拖节点。
-5. **索敌用一个组接口**：任何想让塔打它的单位，只要 `add_to_group("units")` 并实现 `get_team()` / `is_alive()`；
+7. **索敌用一个组接口**：任何想让塔打它的单位，只要 `add_to_group("units")` 并实现 `get_team()` / `is_alive()`；
    想被优先锁定就再加 `add_to_group("minions")`。塔本身不认识任何具体单位类型。
-6. **胜负只认结构死亡**：塔/水晶的死亡都走 `Health.died` → `GameState`，塔被摧毁会重算「某路是否打通」，
+8. **胜负只认结构死亡**：塔/水晶的死亡都走 `Health.died` → `GameState`，塔被摧毁会重算「某路是否打通」，
    水晶被摧毁直接判胜负；`GameState.Result` 驱动 HUD 结算遮罩。
-7. **友军免伤写在 `Hitbox` 里**：受击区会拿伤害来源的 `get_team()` 和自己的 `team` 比，
-   同阵营直接忽略并广播 `friendly_fire_blocked`。所以"自己的塔不能拆"是一条通用规则，
-   武器、塔、将来的小兵都不用各写一遍。
-8. **准星敌我信息是武器顺手打的射线**：`HitscanWeapon` 每 0.1 秒沿准星打一条只认 `hitbox` 层的射线，
-   把指着的单位通过 `Events.aim_target_changed` 告诉 HUD；HUD 不认识塔，只按 `get_team()` 和类型名显示。
+9. **友军免伤写在 `Hitbox` 里**：受击区会拿伤害来源的 `get_team()` 和自己的 `team` 比，
+   同阵营直接忽略并广播 `friendly_fire_blocked`。所以"自己的塔不能拆"是一条通用规则。
+10. **准星敌我信息是武器顺手打的射线**：`HitscanWeapon` 每 0.1 秒沿准星打一条只认 `world + hitbox` 层的射线，
+    把指着的单位通过 `Events.aim_target_changed` 告诉 HUD。
+11. **物理引擎显式写死为 Jolt Physics**：Godot 4.6 起新工程默认 Jolt，4.8 的 `DEFAULT` 也是它；本工程在 `project.godot` 里
+    写死 `3d/physics_engine="Jolt Physics"`，避免换机器/换版本时行为漂移。塔的索敌、射线、CharacterBody3D 移动都按
+    这个引擎回归过；同一套测试在 `GodotPhysics3D` 下除「引擎设置断言」外也全部通过（见验收摘要）。
 
 ## 7. 调试手段
 
@@ -161,17 +191,19 @@ docs/screenshots/              各阶段截图（`phase2fix_*` 是本轮打塔/�
 | 帧率/耗时 | `调试器 → 分析器 / 监视器` |
 | 启动有报错 | 终端跑 `godot --path . 2>&1 \| tee run.log` 看 stderr |
 | 回归验收 | `godot --headless --path . res://tests/smoke_test.tscn`（退出码 0 = 全过） |
+| 冷启动检查 | 干净目录（无 `.godot`）→ `godot --headless --path . --import` → 跑主场景与冒烟测试；步骤与结果见 `docs/logs/4.8_cold_start.txt` |
 
 ## 8. 导出可执行文件
 
 ```bash
-# 首次：编辑器 → 编辑器菜单 → 管理导出模板 → 下载并安装（约 1 GB）
+# 首次：编辑器 → 编辑器菜单 → 管理导出模板 → 下载并安装 4.8 stable 模板
+# 或者把 Godot_v4.8-stable_export_templates.tpz 里的模板解压到 %APPDATA%\Godot\export_templates\4.8.stable\
 godot --headless --path . --export-release "Linux/X11" build/linux/fps-moba.x86_64
 godot --headless --path . --export-release "Windows Desktop" build/windows/fps-moba.exe
 ```
 
 `export_presets.cfg` 已配置好两个预设（PCK 内嵌，产物是单文件）。
-`build/` 已被 `.gitignore` 忽略，不进版本库。
+`build/` 已被 `.gitignore` 忽略，不进版本库；导出后产物在 `build/linux/fps-moba.x86_64`、`build/windows/fps-moba.exe`。
 
 ## 9. 阶段 2 范围与已知限制
 
@@ -193,27 +225,22 @@ godot --headless --path . --export-release "Windows Desktop" build/windows/fps-m
 - 受击方向指示需要来源坐标；塔开火时传的是塔的位置，所以被塔打时方向圈是对的。
 - 复活是「满血 + 满弹匣」，泉水回血属于后续阶段。
 - HUD 文案用英文：Godot 内置字体不含中文字形，直接写中文会显示方块。
-- 沙盒没有 Vulkan 驱动，导出的 Forward+ 产物在这里要加 `--rendering-method gl_compatibility` 才出画面（真机不需要）。
+- 没有 Vulkan / D3D12 的虚拟机里，Forward+ 产物要加 `--rendering-method gl_compatibility`（或让 Godot 自动回退 OpenGL）才出画面；真机不需要。
+- Windows 构建已在 4.8 下用 `--headless` 启动验证过；Linux 构建已导出但本机是 Windows，未实跑 Linux 二进制。
 
-## 9.1 本轮修复：打塔没伤害 + 阵营难分
+## 9.1 打塔没伤害修复（基线 17b0895，已包含在本次重写里）
 
-**复现结论**（用真实 hitscan 逐项验证）：塔的命中体（`Hitbox`，第 5 层 = 值 16）、武器射线掩码（`1 | 16`）都对，
-20 m 内一枪确实掉 25 血，"没伤害"是下面四件事叠出来的：
+基线复现的四个原因：我方塔没有免伤（`Hitbox` 不看阵营）；中路 4 个训练靶挡住弹道；没有可读反馈（塔血条太小、无阵营提示）；
+出生点正前方 4.5m 就是自家水晶受击区。修法：`Hitbox` 先比阵营、同阵营免伤并广播 `friendly_fire_blocked`；
+训练靶挪进内环横廊；塔整座染阵营色并带自发光，准星指塔显示 `FRIENDLY/ENEMY TOWER` + 血量；冒烟测试补到 91 项（4.8 重写时再加 14 项启动检查 → 105 项）。
 
-1. **我方塔没有免伤**：`Hitbox` 不看阵营，玩家能把自己的塔、乃至自家水晶打掉（真 bug）。
-2. **中路站着 4 个训练靶**（原来在 X=60、Z=22/32/38/58）：压中路时子弹先打在靶子上，
-   靶子血条又不在 HUD 上，看起来就是"打塔不掉血"。
-3. **没有可读反馈**：塔 5000 血、每发 25 血，3.2 m 的血条几乎不动，也没有"这是哪边的塔"提示。
-4. **出生点正前方 4.5 m 就是自家水晶的受击区**：站着不动开枪，先打的是无敌的水晶。
+## 9.2 4.8 重写要点
 
-**修法**：
-
-1. `Hitbox.take_damage()` 先比阵营：同阵营不掉血、广播 `friendly_fire_blocked`，准星变蓝并显示 `NO DAMAGE`；
-   返回值改成 `bool`，打友军不算命中（准星不闪命中标记）。
-2. 4 个训练靶挪进内环横廊（X 43–53、Z 21–30），中路整条射击线清空。
-3. 塔整座染色（我方亮蓝 / 敌方亮红），塔顶和地面底座自发光；准星指到塔时显示 `FRIENDLY TOWER` / `ENEMY TOWER` + 当前血量，
-   打敌方塔时数字会跟着掉。
-4. 冒烟测试从 80 项加到 91 项，覆盖上面每一条（含"敌塔一枪掉 25 血""我塔不掉血""打友军不算命中"）。
+- 工程、场景、资源、导入文件、`.uid` 侧车全部用 Godot 4.8 重新生成/保存，`project.godot` 的 `config/features` 为 `("4.8", "Forward Plus")`。
+- 所有脚本去掉 `class_name`，改为 `preload` 显式引用；HUD 的目标识别改为节点组 + `has_method()`，不再出现 `target is Tower` 这类写法。
+- 冒烟测试重写为 105 项（含启动/加载检查），并新增冷启动实测（干净目录 → 首次导入 → 主场景 → 测试，零报错）。
+- 物理引擎显式设为 `Jolt Physics`（4.8 新工程默认值），射线/CharacterBody3D/Area3D 行为已回归；Linux 与 Windows 构建均已用 4.8 模板导出。
+- 重写没有改动玩法、地图尺寸、塔位与数值；根 `README.md` 与 `wip/phase3` 均未改动。
 
 ## 10. 与两份设计文档的差异（取舍记录）
 

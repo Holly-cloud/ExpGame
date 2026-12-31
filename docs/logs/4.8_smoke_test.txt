@@ -1,0 +1,109 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] 引擎是 Godot 4.8（4.8-stable (official)）
+[PASS] 主场景指向 res://scenes/main.tscn
+[PASS] 工程特性标记为 4.8（["4.8", "Forward Plus"]）
+[PASS] 窗口 1600x900 / canvas_items 拉伸
+[PASS] 渲染器为 Forward+
+[PASS] 3D 物理引擎显式为 Jolt Physics
+[PASS] 物理帧率 60
+[PASS] 六个碰撞层命名正确（world/player/blue_unit/red_unit/hitbox/trigger）
+[PASS] 九个输入动作全部注册
+[PASS] Events / GameState 自动加载已就绪
+[PASS] 启动后 GameState 进入 RUNNING 状态
+[PASS] 16 个脚本全部解析成功（不依赖全局类缓存）
+[PASS] 9 个场景全部加载成功
+[PASS] main.tscn 能实例化，包含 Match / Player / Structures / HUD
+[PASS] 灰盒地图生成了地面/墙体
+[PASS] 玩家出生后站在地面（脚底 y=0.000）
+[PASS] 眼睛高度 1.6m（y=1.60）
+[PASS] HUD 收到初始血量（HP  1000 / 1000）
+[PASS] 比赛进入 RUNNING 状态
+[PASS] 按 W 能往前走（30 帧位移 2.67m）
+[PASS] 跑起来后水平速度接近设定值（6.00 m/s）
+[PASS] 松键后 0.2 秒内刹住（残余速度 0.08 m/s）
+[PASS] 按住空格跳起高度 0.68m
+[PASS] 跳完能落回地面
+[PASS] 轻点空格是小跳（0.28m < 按住 0.68m）
+[PASS] 跳完俯仰角没被带偏（-0.000 rad）
+[PASS] 开枪把视角往上抬（1.00 度）
+[PASS] 停火后视角自动回正（残余 0.000 度）
+[PASS] 打中靶子 1 发，血量 100 -> 75.0
+[PASS] 开一枪消耗 1 发弹药（29 -> 28）
+[PASS] 受击瞬间靶子闪白（可见反馈）
+[PASS] 靶子在 6 发以内被击毁（实际 4 发）
+[PASS] 靶子血量归零
+[PASS] 被击毁的靶子已从射线检测层摘掉
+[PASS] 靶子 2 秒后满血复位
+[PASS] 复位的靶子重新回到射线检测层
+[PASS] 打墙不产生伤害事件
+[PASS] 打墙时 hit_confirmed = false
+[PASS] 同一帧连点 3 次只射出 1 发（600 RPM 限制生效）
+[PASS] 20m 内满伤 25
+[PASS] 45m 伤害衰减为 12.5
+[PASS] 70m 外无伤害
+[PASS] 换弹开始
+[PASS] HUD 显示换弹进度（RELOADING  0%）
+[PASS] 换弹结束弹匣补满（23 -> 30）
+[PASS] 换弹结束后 HUD 收起进度提示
+[PASS] 首发按基础散布走（0.80 度）
+[PASS] 连射 4 发后扩散涨到 1.60 度
+[PASS] 停火 1.2 秒扩散收回（0.80 度）
+[PASS] 玩家受击后血量 1000 -> 700
+[PASS] 受击事件带来源方向（正前方）
+[PASS] HUD 血量同步（HP  700 / 1000）
+[PASS] 血量低于 30% 时 HUD 进入低血量状态
+[PASS] 血量归零后玩家进入死亡状态
+[PASS] 死亡事件带死亡次数（1）
+[PASS] HUD 显示死亡遮罩与复活倒计时
+[PASS] 死亡期间无法移动
+[PASS] 死亡期间无法开火
+[PASS] 到时间自动复活
+[PASS] 复活后满血
+[PASS] 复活回到出生点（(60.0, 0.0, 4.0)）
+[PASS] 复活后弹匣补满
+[PASS] 复活后死亡遮罩收起
+[PASS] 红塔塔身是红的（(1.0, 0.28, 0.22, 1.0)）
+[PASS] 蓝塔塔身是蓝的（(0.24, 0.5, 1.0, 1.0)）
+[PASS] 塔顶和地面底座带阵营色自发光
+[PASS] 训练靶都在中路走廊外，不会挡住打塔的射线
+[PASS] 准星指着敌塔时显示 ENEMY TOWER（ENEMY TOWER   5000 / 5000）
+[PASS] 步枪打敌塔掉 25 血（5000 -> 4975）
+[PASS] 准星指着我方塔时显示 FRIENDLY TOWER（FRIENDLY TOWER   5000 / 5000）
+[PASS] 我方塔不掉血（5000）
+[PASS] 打我方塔会广播 friendly_fire_blocked
+[PASS] 打我方塔不算命中（准星不闪命中标记）
+[PASS] HUD 当场提示 NO DAMAGE（FRIENDLY TOWER   5000 / 5000   NO DAMAGE）
+[PASS] 三路各有 2 座塔，共 12 座（实际 12）
+[PASS] 双方基地各 1 座水晶（实际 2）
+[PASS] 塔的阵营与所在路正确（红/中）
+[PASS] 我方塔是蓝方
+[PASS] 走进我方塔射程内不会被打（HP 1000）
+[PASS] 进入敌方塔 30m 内会挨打（HP 700）
+[PASS] 塔每发 150 伤害（1.6 秒内挨了 2 发）
+[PASS] 出了 30m 射程塔就不打（HP 1000）
+[PASS] 隔着墙塔打不到（HP 1000）
+[PASS] 塔顶有满血血条
+[PASS] 掉一半血后血条比例 0.5（实际 0.50）
+[PASS] 玩家可以把塔打掉
+[PASS] 塔被摧毁后血条消失
+[PASS] 被摧毁的塔摘掉受击层（留残骸不复活）
+[PASS] 被摧毁的塔不再开火（HP 1000）
+[PASS] 没拆双塔时水晶处于无敌
+[PASS] 打无敌水晶会广播 damage_blocked
+[PASS] 无敌水晶不掉血（6000）
+[PASS] HUD 提示先拆一路双塔
+[PASS] 中路双塔全毁后水晶解锁
+[PASS] 解锁后水晶不再无敌
+[PASS] 解锁后水晶能掉血（5975）
+[PASS] 打爆敌方水晶判胜
+[PASS] 结算时冻结场景
+[PASS] HUD 显示胜利遮罩
+[PASS] 结算后计时停止
+[PASS] 我方水晶在被拆双塔后也会解锁
+[PASS] 己方水晶被拆判负
+[PASS] HUD 显示失败遮罩
+[PASS] Esc 暂停生效
+[PASS] 继续游戏生效
+--------
+SMOKE TEST PASS (105 checks)

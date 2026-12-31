@@ -1,16 +1,6 @@
-[gd_resource type="Resource" script_class="WeaponStats" load_steps=2 format=3]
+[gd_resource type="Resource" format=3]
 
-[ext_resource type="Script" path="res://scripts/combat/weapon_stats.gd" id="1_stats"]
+[ext_resource type="Script" path="res://scripts/combat/weapon_stats.gd" id="1_c0rnk"]
 
 [resource]
-script = ExtResource("1_stats")
-rpm = 600.0
-damage = 25.0
-full_damage_range = 30.0
-half_damage_range = 60.0
-spread_deg = 0.8
-mag_size = 30
-reload_time = 2.0
-bloom_per_shot = 0.45
-max_bloom_deg = 1.6
-bloom_recover_per_sec = 2.5
+script = ExtResource("1_c0rnk")

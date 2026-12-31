@@ -1,4 +1,3 @@
-class_name TracerField
 extends Node3D
 ## 弹道线可视化：监听 Events.tracer_requested，用一根很细的方条画 0.05 秒的线。
 ## 零资产依赖（不加载任何模型/材质文件），命中目标时偏红，打空偏白。

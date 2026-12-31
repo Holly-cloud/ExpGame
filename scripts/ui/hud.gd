@@ -1,8 +1,10 @@
-class_name Hud
 extends Control
 ## 最小 HUD：准星 / 命中标记 / 血量 / 弹药 / 换弹进度 / 受击红晕 / 低血量 / 死亡倒计时 / 暂停。
 ## 只订阅 Events，不持有任何玩法对象引用——删掉这个节点游戏照样跑。
-## 阶段 1 新增：准星随连射扩散张开、受击方向指示、低血量闪烁、死亡遮罩与复活倒计时。
+## 识别准星指着的东西只用节点组和 has_method()，不依赖 Tower / Crystal 等全局类名，
+## 第一次打开工程、全局类缓存还没生成时也不会挂。
+
+const Team = preload("res://scripts/core/team.gd")
 
 ## 准星四根线离中心的距离与长度（像素）。
 const CROSS_GAP := 7.0
@@ -237,19 +239,20 @@ func _refresh_aim_label() -> void:
 	_aim_label.visible = true
 
 ## 返回 {text, color}。敌人红、自己人蓝。
+## 类型靠节点组识别：塔在 towers、水晶在 crystals、训练靶在 dummies，HUD 不认识具体脚本。
 func _describe_target(target: Node, friendly: bool) -> Dictionary:
 	var kind := "TARGET"
-	if target is Tower:
+	if target.is_in_group("towers"):
 		kind = "TOWER"
-	elif target is Crystal:
+	elif target.is_in_group("crystals"):
 		kind = "CRYSTAL"
-	elif target is DummyTarget:
+	elif target.is_in_group("dummies"):
 		kind = "TRAINING TARGET"
 	var text := ("FRIENDLY " if friendly else "ENEMY ") + kind
-	var health := target.get_node_or_null("Health") as Health
+	var health := target.get_node_or_null("Health")
 	if health != null:
-		text += "   %d / %d" % [roundi(health.current), roundi(health.max_hp)]
-	if target is Crystal and target.is_protected():
+		text += "   %d / %d" % [roundi(float(health.get("current"))), roundi(float(health.get("max_hp")))]
+	if target.is_in_group("crystals") and target.has_method("is_protected") and target.is_protected():
 		text += "   SHIELDED"
 	var color := Color(0.42, 0.76, 1.0) if friendly else Color(1.0, 0.4, 0.33)
 	return {"text": text, "color": color}

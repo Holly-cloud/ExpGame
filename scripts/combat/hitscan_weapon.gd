@@ -1,9 +1,11 @@
-class_name HitscanWeapon
 extends Node3D
 ## 瞬时射线武器（hitscan）。挂在 Camera3D 下面使用。
 ## 关键点：射线起点用相机而不是枪口，保证"准星指哪打哪"。
 ## 只查 world + hitbox 两层，命中后由 Hitbox 自己处理伤害与阵营，本脚本不认识任何单位类型。
 ## 手感：连射越打越散，停火自动收回（扩散值只存在这里，HUD 通过 Events 收播）。
+
+const Hitbox = preload("res://scripts/core/hitbox.gd")
+const WeaponStats = preload("res://scripts/combat/weapon_stats.gd")
 
 ## 真正打出一发时发出（玩家控制器拿它做后坐力）。
 signal fired(spread_deg: float)

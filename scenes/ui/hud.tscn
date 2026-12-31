@@ -1,32 +1,33 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_0mwgc"]
 
-[node name="HUD" type="Control"]
+[node name="HUD" type="Control" unique_id=63328881]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("1_hud")
+script = ExtResource("1_0mwgc")
 
-[node name="HpLabel" type="Label" parent="."]
+[node name="HpLabel" type="Label" parent="." unique_id=1728335622]
 layout_mode = 1
+anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 44.0
 offset_top = -134.0
 offset_right = 424.0
 offset_bottom = -104.0
+grow_horizontal = 2
 grow_vertical = 0
-theme_override_colors/font_color = Color(0.93, 0.96, 1, 1)
 theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.93, 0.96, 1, 1)
 text = "HP  1000 / 1000"
 
-[node name="AmmoLabel" type="Label" parent="."]
+[node name="AmmoLabel" type="Label" parent="." unique_id=52836381]
 layout_mode = 1
+anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
@@ -36,13 +37,15 @@ offset_top = -140.0
 offset_right = -44.0
 offset_bottom = -100.0
 grow_horizontal = 0
-theme_override_colors/font_color = Color(0.93, 0.96, 1, 1)
+grow_vertical = 0
 theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(0.93, 0.96, 1, 1)
 text = "30 / 30"
 horizontal_alignment = 2
 
-[node name="HintLabel" type="Label" parent="."]
+[node name="HintLabel" type="Label" parent="." unique_id=1324162261]
 layout_mode = 1
+anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -420.0
@@ -50,14 +53,15 @@ offset_top = 22.0
 offset_right = 420.0
 offset_bottom = 52.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(0.85, 0.9, 1, 0.75)
 theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.85, 0.9, 1, 0.75)
 text = "LMB fire   |   R reload   |   Esc pause   |   F1 test hit   |   F2 test death"
 horizontal_alignment = 1
 
-[node name="ReloadLabel" type="Label" parent="."]
+[node name="ReloadLabel" type="Label" parent="." unique_id=1633875157]
 visible = false
 layout_mode = 1
+anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
@@ -67,14 +71,15 @@ offset_top = 38.0
 offset_right = 220.0
 offset_bottom = 66.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(0.95, 0.85, 0.55, 1)
 theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.95, 0.85, 0.55, 1)
 text = "RELOADING"
 horizontal_alignment = 1
 
-[node name="AimLabel" type="Label" parent="."]
+[node name="AimLabel" type="Label" parent="." unique_id=399064438]
 visible = false
 layout_mode = 1
+anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
@@ -84,14 +89,15 @@ offset_top = -74.0
 offset_right = 380.0
 offset_bottom = -46.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(1, 0.4, 0.33, 1)
 theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1, 0.4, 0.33, 1)
 text = "ENEMY TOWER"
 horizontal_alignment = 1
 
-[node name="DeathLabel" type="Label" parent="."]
+[node name="DeathLabel" type="Label" parent="." unique_id=1850503613]
 visible = false
 layout_mode = 1
+anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
@@ -102,15 +108,16 @@ offset_right = 400.0
 offset_bottom = 90.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(1, 0.9, 0.88, 1)
 theme_override_font_sizes/font_size = 36
+theme_override_colors/font_color = Color(1, 0.9, 0.88, 1)
 text = "YOU DIED"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PauseLabel" type="Label" parent="."]
+[node name="PauseLabel" type="Label" parent="." unique_id=442328962]
 visible = false
 layout_mode = 1
+anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
@@ -121,16 +128,17 @@ offset_right = 400.0
 offset_bottom = 60.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "PAUSED
 click to resume   |   Enter to restart"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CrystalLabel" type="Label" parent="."]
+[node name="CrystalLabel" type="Label" parent="." unique_id=1872036663]
 visible = false
 layout_mode = 1
+anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -420.0
@@ -138,14 +146,15 @@ offset_top = 120.0
 offset_right = 420.0
 offset_bottom = 150.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(0.95, 0.75, 0.45, 1)
 theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.95, 0.75, 0.45, 1)
 text = "CRYSTAL SHIELDED"
 horizontal_alignment = 1
 
-[node name="EndLabel" type="Label" parent="."]
+[node name="EndLabel" type="Label" parent="." unique_id=2112564050]
 visible = false
 layout_mode = 1
+anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
@@ -156,8 +165,8 @@ offset_right = 420.0
 offset_bottom = 220.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 40
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "VICTORY"
 horizontal_alignment = 1
 vertical_alignment = 1

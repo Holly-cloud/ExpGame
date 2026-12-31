@@ -1,9 +1,10 @@
-class_name TargetSelector
 extends Node3D
 ## 索敌组件：塔现在用它，将来小兵可以直接复用（换参数即可）。
 ## 单位接口约定：在 "units" 组里，提供 get_team() -> int 与 is_alive() -> bool；
 ## 额外在 "minions" 组里的单位会被优先选中（MOBA 惯例：塔优先清兵）。
 ## 决策降频到 5 Hz（refresh_interval），不在每帧遍历。
+
+const Team = preload("res://scripts/core/team.gd")
 
 ## 索敌半径（米）。
 @export var aggro_range := 30.0

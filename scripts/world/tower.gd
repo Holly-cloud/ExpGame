@@ -1,8 +1,13 @@
-class_name Tower
 extends StaticBody3D
 ## 防御塔：静止不动，索敌（优先小兵、其次玩家）→ 30m 内每 1.2 秒打 150 伤害。
 ## 被摧毁后停止攻击、保留残骸、不复活。
 ## 摧毁判定交给通用 Health 组件，水晶解锁由 GameState 按「该路双塔全毁」计算。
+
+const Team = preload("res://scripts/core/team.gd")
+const Health = preload("res://scripts/core/health.gd")
+const Hitbox = preload("res://scripts/core/hitbox.gd")
+const TargetSelector = preload("res://scripts/core/target_selector.gd")
+const HealthBar3D = preload("res://scripts/world/health_bar_3d.gd")
 
 const HITBOX_LAYER := 16
 ## 阵营色：整座塔（基座 / 塔身 / 塔顶 / 地面底座）都染成这一色，塔顶和底座还带自发光，

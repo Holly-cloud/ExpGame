@@ -1,85 +1,83 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/world/tower.gd" id="1_tower"]
-[ext_resource type="Script" path="res://scripts/core/health.gd" id="2_health"]
-[ext_resource type="Script" path="res://scripts/core/hitbox.gd" id="3_hitbox"]
-[ext_resource type="Script" path="res://scripts/core/target_selector.gd" id="4_selector"]
-[ext_resource type="Script" path="res://scripts/world/health_bar_3d.gd" id="5_bar"]
+[ext_resource type="Script" path="res://scripts/world/tower.gd" id="1_8t1ed"]
+[ext_resource type="Script" path="res://scripts/core/hitbox.gd" id="2_vd2cp"]
+[ext_resource type="Script" path="res://scripts/core/health.gd" id="3_i0n2n"]
+[ext_resource type="Script" path="res://scripts/core/target_selector.gd" id="4_cvea2"]
+[ext_resource type="Script" path="res://scripts/world/health_bar_3d.gd" id="5_t6f2h"]
 
-[sub_resource type="StandardMaterial3D" id="Mat_base"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qmmaa"]
 albedo_color = Color(0.42, 0.44, 0.48, 1)
 roughness = 0.9
 
-[sub_resource type="StandardMaterial3D" id="Mat_shaft"]
+[sub_resource type="BoxMesh" id="BoxMesh_dc3p7"]
+size = Vector3(4, 1.2, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7mdwl"]
+size = Vector3(5.6, 0.12, 5.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y0dbk"]
 albedo_color = Color(0.86, 0.33, 0.3, 1)
 roughness = 0.7
 
-[sub_resource type="BoxMesh" id="Mesh_base"]
-size = Vector3(4, 1.2, 4)
-
-[sub_resource type="BoxMesh" id="Mesh_shaft"]
+[sub_resource type="BoxMesh" id="BoxMesh_4ge5e"]
 size = Vector3(1.6, 5, 1.6)
 
-[sub_resource type="BoxMesh" id="Mesh_top"]
+[sub_resource type="BoxMesh" id="BoxMesh_mkd3j"]
 size = Vector3(2.6, 0.6, 2.6)
 
-[sub_resource type="BoxMesh" id="Mesh_pad"]
-size = Vector3(5.6, 0.12, 5.6)
-
-[sub_resource type="BoxShape3D" id="Shape_body"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_632h4"]
 size = Vector3(3.6, 6.8, 3.6)
 
-[sub_resource type="BoxShape3D" id="Shape_hitbox"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_1os32"]
 size = Vector3(3.9, 7, 3.9)
 
-[node name="Tower" type="StaticBody3D"]
-collision_layer = 1
+[node name="Tower" type="StaticBody3D" unique_id=1804609993]
 collision_mask = 0
-script = ExtResource("1_tower")
+script = ExtResource("1_8t1ed")
 
-[node name="Base" type="MeshInstance3D" parent="."]
+[node name="Base" type="MeshInstance3D" parent="." unique_id=1973105304]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
-mesh = SubResource("Mesh_base")
-material_override = SubResource("Mat_base")
+material_override = SubResource("StandardMaterial3D_qmmaa")
+mesh = SubResource("BoxMesh_dc3p7")
 
-[node name="Pad" type="MeshInstance3D" parent="."]
+[node name="Pad" type="MeshInstance3D" parent="." unique_id=320820762]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+material_override = SubResource("StandardMaterial3D_qmmaa")
 cast_shadow = 0
-mesh = SubResource("Mesh_pad")
-material_override = SubResource("Mat_base")
+mesh = SubResource("BoxMesh_7mdwl")
 
-[node name="Shaft" type="MeshInstance3D" parent="."]
+[node name="Shaft" type="MeshInstance3D" parent="." unique_id=707615779]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.7, 0)
-mesh = SubResource("Mesh_shaft")
-material_override = SubResource("Mat_shaft")
+material_override = SubResource("StandardMaterial3D_y0dbk")
+mesh = SubResource("BoxMesh_4ge5e")
 
-[node name="Top" type="MeshInstance3D" parent="."]
+[node name="Top" type="MeshInstance3D" parent="." unique_id=1400197436]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.5, 0)
-mesh = SubResource("Mesh_top")
-material_override = SubResource("Mat_shaft")
+material_override = SubResource("StandardMaterial3D_y0dbk")
+mesh = SubResource("BoxMesh_mkd3j")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1692904255]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
-shape = SubResource("Shape_body")
+shape = SubResource("BoxShape3D_632h4")
 
-[node name="Hitbox" type="Area3D" parent="."]
+[node name="Hitbox" type="Area3D" parent="." unique_id=618626327]
 collision_layer = 16
 collision_mask = 0
-script = ExtResource("3_hitbox")
-team = 1
+script = ExtResource("2_vd2cp")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Hitbox"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hitbox" unique_id=924008084]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0)
-shape = SubResource("Shape_hitbox")
+shape = SubResource("BoxShape3D_1os32")
 
-[node name="Health" type="Node" parent="."]
-script = ExtResource("2_health")
+[node name="Health" type="Node" parent="." unique_id=1828773100]
+script = ExtResource("3_i0n2n")
 max_hp = 5000.0
 
-[node name="TargetSelector" type="Node3D" parent="."]
-script = ExtResource("4_selector")
+[node name="TargetSelector" type="Node3D" parent="." unique_id=938203068]
+script = ExtResource("4_cvea2")
 
-[node name="HealthBar" type="Node3D" parent="."]
+[node name="HealthBar" type="Node3D" parent="." unique_id=913840235]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.6, 0)
-script = ExtResource("5_bar")
+script = ExtResource("5_t6f2h")
 width = 3.2

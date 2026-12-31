@@ -1,7 +1,21 @@
 extends Node
 ## 无头冒烟测试（不属于游戏本体，不参与正常游玩）。
 ## 运行：godot --headless --path . res://tests/smoke_test.tscn
-## 它把一局 match.tscn 跑起来，用真实射线和真实输入动作验证阶段 1 的验收点。
+## 先查工程/启动配置与本项目所有脚本、场景能否加载，再把一局 match.tscn 跑起来，
+## 用真实射线和真实输入动作验证阶段 1 + 阶段 2 的验收点。
+## 全部类型用 preload 显式引用，不依赖全局类缓存。
+
+const Team = preload("res://scripts/core/team.gd")
+const Health = preload("res://scripts/core/health.gd")
+const Hitbox = preload("res://scripts/core/hitbox.gd")
+const Tower = preload("res://scripts/world/tower.gd")
+const Crystal = preload("res://scripts/world/crystal.gd")
+const PlayerController = preload("res://scripts/actors/player_controller.gd")
+const DummyTarget = preload("res://scripts/actors/dummy_target.gd")
+const HitscanWeapon = preload("res://scripts/combat/hitscan_weapon.gd")
+const Hud = preload("res://scripts/ui/hud.gd")
+const HealthBar3D = preload("res://scripts/world/health_bar_3d.gd")
+const WeaponStats = preload("res://scripts/combat/weapon_stats.gd")
 
 var _checks := 0
 var _failures: Array[String] = []
@@ -19,6 +33,10 @@ func _ready() -> void:
 		get_tree().quit(1)
 
 func _run_all() -> void:
+	# --- 启动 / 加载检查（不依赖游戏已跑起来） ---
+	_check_startup()
+	_check_assets_load()
+
 	var match_scene: Node = load("res://scenes/match/match.tscn").instantiate()
 	add_child(match_scene)
 	for i in 20:
@@ -65,6 +83,96 @@ func _run_all() -> void:
 	_check(get_tree().paused, "Esc 暂停生效")
 	GameState.set_paused(false)
 	_check(not get_tree().paused, "继续游戏生效")
+
+## 启动配置：4.8 工程、主场景、自动加载、输入、碰撞层、显示 / 物理 / 渲染
+func _check_startup() -> void:
+	var version := Engine.get_version_info()
+	_check(version["major"] == 4 and version["minor"] == 8, "引擎是 Godot 4.8（%s）" % version["string"])
+	_check(str(ProjectSettings.get_setting("application/run/main_scene")) == "res://scenes/main.tscn", "主场景指向 res://scenes/main.tscn")
+	var features: PackedStringArray = ProjectSettings.get_setting("application/config/features")
+	_check(features.has("4.8") and not features.has("4.3"), "工程特性标记为 4.8（%s）" % [features])
+	_check(int(ProjectSettings.get_setting("display/window/size/viewport_width")) == 1600
+		and int(ProjectSettings.get_setting("display/window/size/viewport_height")) == 900
+		and str(ProjectSettings.get_setting("display/window/stretch/mode")) == "canvas_items",
+		"窗口 1600x900 / canvas_items 拉伸")
+	_check(str(ProjectSettings.get_setting("rendering/renderer/rendering_method")) == "forward_plus", "渲染器为 Forward+")
+	_check(str(ProjectSettings.get_setting("physics/3d/physics_engine")) == "Jolt Physics", "3D 物理引擎显式为 Jolt Physics")
+	_check(int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second")) == 60, "物理帧率 60")
+
+	var expected_layers := ["world", "player", "blue_unit", "red_unit", "hitbox", "trigger"]
+	var layers_ok := true
+	for i in expected_layers.size():
+		if str(ProjectSettings.get_setting("layer_names/3d_physics/layer_%d" % (i + 1))) != expected_layers[i]:
+			layers_ok = false
+	_check(layers_ok, "六个碰撞层命名正确（world/player/blue_unit/red_unit/hitbox/trigger）")
+
+	var actions := ["move_forward", "move_back", "move_left", "move_right", "jump", "fire", "reload", "training_hit", "training_kill"]
+	var actions_ok := true
+	for action in actions:
+		if not InputMap.has_action(action):
+			actions_ok = false
+	_check(actions_ok, "九个输入动作全部注册")
+
+	_check(get_node_or_null("/root/Events") != null and get_node_or_null("/root/GameState") != null, "Events / GameState 自动加载已就绪")
+	_check(GameState.phase == GameState.Phase.RUNNING, "启动后 GameState 进入 RUNNING 状态")
+
+## 启动加载：所有脚本能被解析、所有场景能被加载，main.tscn 实例化后结构完整
+func _check_assets_load() -> void:
+	var scripts := [
+		"res://scripts/autoload/events.gd",
+		"res://scripts/autoload/game_state.gd",
+		"res://scripts/core/team.gd",
+		"res://scripts/core/health.gd",
+		"res://scripts/core/hitbox.gd",
+		"res://scripts/core/target_selector.gd",
+		"res://scripts/combat/weapon_stats.gd",
+		"res://scripts/combat/hitscan_weapon.gd",
+		"res://scripts/combat/tracer.gd",
+		"res://scripts/actors/player_controller.gd",
+		"res://scripts/actors/dummy_target.gd",
+		"res://scripts/world/graybox_map.gd",
+		"res://scripts/world/tower.gd",
+		"res://scripts/world/crystal.gd",
+		"res://scripts/world/health_bar_3d.gd",
+		"res://scripts/ui/hud.gd",
+	]
+	var scripts_ok := true
+	for path in scripts:
+		var script := load(path) as Script
+		if script == null or not script.can_instantiate():
+			scripts_ok = false
+			printerr("脚本无法加载或无法实例化：" + path)
+	_check(scripts_ok, "16 个脚本全部解析成功（不依赖全局类缓存）")
+
+	var scenes := [
+		"res://scenes/main.tscn",
+		"res://scenes/match/match.tscn",
+		"res://scenes/map/map_graybox.tscn",
+		"res://scenes/actors/player.tscn",
+		"res://scenes/actors/dummy_target.tscn",
+		"res://scenes/combat/rifle.tscn",
+		"res://scenes/world/tower.tscn",
+		"res://scenes/world/crystal.tscn",
+		"res://scenes/ui/hud.tscn",
+	]
+	var scenes_ok := true
+	for path in scenes:
+		var packed := load(path) as PackedScene
+		if packed == null:
+			scenes_ok = false
+			printerr("场景无法加载：" + path)
+	_check(scenes_ok, "9 个场景全部加载成功")
+
+	var main_packed := load("res://scenes/main.tscn") as PackedScene
+	var main_instance := main_packed.instantiate() if main_packed != null else null
+	var main_ok := main_instance != null \
+		and main_instance.get_node_or_null("Match") != null \
+		and main_instance.get_node("Match").get_node_or_null("Player") != null \
+		and main_instance.get_node("Match").get_node_or_null("Structures") != null \
+		and main_instance.get_node("Match").get_node_or_null("UI/HUD") != null
+	_check(main_ok, "main.tscn 能实例化，包含 Match / Player / Structures / HUD")
+	if main_instance != null:
+		main_instance.free()
 
 ## 移动：起步有加速，松键能刹车
 func _check_movement(player: PlayerController) -> void:

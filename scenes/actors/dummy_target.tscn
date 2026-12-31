@@ -1,49 +1,47 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/actors/dummy_target.gd" id="1_dummy"]
-[ext_resource type="Script" path="res://scripts/core/health.gd" id="2_health"]
-[ext_resource type="Script" path="res://scripts/core/hitbox.gd" id="3_hitbox"]
+[ext_resource type="Script" path="res://scripts/actors/dummy_target.gd" id="1_a8rbw"]
+[ext_resource type="Script" path="res://scripts/core/hitbox.gd" id="2_8n1n2"]
+[ext_resource type="Script" path="res://scripts/core/health.gd" id="3_oseb1"]
 
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
-radius = 0.4
-height = 1.8
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w64xp"]
 albedo_color = Color(0.78, 0.3, 0.28, 1)
 roughness = 0.8
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_nl2hx"]
 radius = 0.4
 height = 1.8
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hitbox"]
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_ft8o4"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_6s33o"]
 radius = 0.55
 height = 1.9
 
-[node name="DummyTarget" type="StaticBody3D"]
+[node name="DummyTarget" type="StaticBody3D" unique_id=1601881815]
 collision_layer = 8
 collision_mask = 0
-script = ExtResource("1_dummy")
+script = ExtResource("1_a8rbw")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1742487608]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-mesh = SubResource("CapsuleMesh_body")
-material_override = SubResource("StandardMaterial3D_body")
+material_override = SubResource("StandardMaterial3D_w64xp")
+mesh = SubResource("CapsuleMesh_nl2hx")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1903562634]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("CapsuleShape3D_body")
+shape = SubResource("CapsuleShape3D_ft8o4")
 
-[node name="Hitbox" type="Area3D" parent="."]
+[node name="Hitbox" type="Area3D" parent="." unique_id=602518911]
 collision_layer = 16
 collision_mask = 0
-script = ExtResource("3_hitbox")
-team = 1
+script = ExtResource("2_8n1n2")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Hitbox"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hitbox" unique_id=208670900]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
-shape = SubResource("CapsuleShape3D_hitbox")
+shape = SubResource("CapsuleShape3D_6s33o")
 
-[node name="Health" type="Node" parent="."]
-script = ExtResource("2_health")
-max_hp = 100.0
+[node name="Health" type="Node" parent="." unique_id=504095891]
+script = ExtResource("3_oseb1")

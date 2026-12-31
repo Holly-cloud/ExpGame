@@ -1,4 +1,3 @@
-class_name HealthBar3D
 extends Node3D
 ## 世界空间血条：两块永远面向相机的方块（底板 + 血量），用于塔和水晶。
 ## 零资产：方块用 BoxMesh 现造，材质用无光照 + billboard，不依赖任何贴图。

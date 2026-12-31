@@ -1,32 +1,31 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/actors/player_controller.gd" id="1_player"]
-[ext_resource type="PackedScene" path="res://scenes/combat/rifle.tscn" id="2_rifle"]
-[ext_resource type="Script" path="res://scripts/core/health.gd" id="3_health"]
+[ext_resource type="Script" path="res://scripts/actors/player_controller.gd" id="1_oomub"]
+[ext_resource type="PackedScene" path="res://scenes/combat/rifle.tscn" id="2_8y416"]
+[ext_resource type="Script" path="res://scripts/core/health.gd" id="5_0w4p8"]
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_wl55n"]
 radius = 0.4
 height = 1.8
 
-[node name="Player" type="CharacterBody3D"]
+[node name="Player" type="CharacterBody3D" unique_id=1230184120]
 collision_layer = 2
 collision_mask = 13
-script = ExtResource("1_player")
+script = ExtResource("1_oomub")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=63329711]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("CapsuleShape3D_body")
+shape = SubResource("CapsuleShape3D_wl55n")
 
-[node name="Head" type="Node3D" parent="."]
+[node name="Head" type="Node3D" parent="." unique_id=955057744]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 
-[node name="Camera3D" type="Camera3D" parent="Head"]
+[node name="Camera3D" type="Camera3D" parent="Head" unique_id=1120809956]
 current = true
 fov = 85.0
-near = 0.05
 
-[node name="Rifle" parent="Head/Camera3D" instance=ExtResource("2_rifle")]
+[node name="Rifle" type="Node3D" parent="Head/Camera3D" unique_id=1658417076 instance=ExtResource("2_8y416")]
 
-[node name="Health" type="Node" parent="."]
-script = ExtResource("3_health")
+[node name="Health" type="Node" parent="." unique_id=1072898690]
+script = ExtResource("5_0w4p8")
 max_hp = 1000.0

@@ -1,8 +1,11 @@
-class_name PlayerController
 extends CharacterBody3D
 ## 第一人称控制器：移动 / 跳跃 / 视角 / 射击 / 换弹 / 受击 / 死亡复活。
 ## 旋转拆成两个节点：身体只转 Y（水平），Head 只转 X（俯仰），避免"身体跟着抬头"的经典 bug。
-## 阶段 1 的手感补充：起步/刹车分离、土狼时间、跳跃缓冲、跳跃截断、后坐力回正。
+## 手感：起步/刹车分离、土狼时间、跳跃缓冲、跳跃截断、后坐力回正。
+
+const Team = preload("res://scripts/core/team.gd")
+const Health = preload("res://scripts/core/health.gd")
+const HitscanWeapon = preload("res://scripts/combat/hitscan_weapon.gd")
 
 @export_group("移动")
 ## 移动速度（米/秒）。设计稿 6.0，略快于 CS 以便游走三路。

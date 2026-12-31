@@ -1,7 +1,9 @@
-class_name Hitbox
 extends Area3D
 ## 受击判定区。射线只查 hitbox 层，命中后由它把伤害转交给同级的 Health。
 ## 好处：武器代码不关心打的是什么单位；想加"爆头"，多挂一个 Hitbox 并调倍率即可。
+
+const Team = preload("res://scripts/core/team.gd")
+const Health = preload("res://scripts/core/health.gd")
 
 ## 所属阵营，见 Team。
 @export var team: int = Team.RED
@@ -19,7 +21,7 @@ func _ready() -> void:
 
 ## 由武器 / 小兵调用：amount 是原始伤害，这里乘上倍率再交给 Health。
 ## 返回 true = 真的造成了伤害（HUD 的命中标记用它）。
-## 三种打不动的情况会广播事件：
+## 三种打不动的情况：
 ##   打自己人        → friendly_fire_blocked（我方塔 / 水晶不能被自己拆）
 ##   打无敌的水晶    → damage_blocked
 func take_damage(amount: float, source: Node) -> bool:

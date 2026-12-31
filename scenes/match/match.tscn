@@ -1,125 +1,120 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/map/map_graybox.tscn" id="1_map"]
-[ext_resource type="PackedScene" path="res://scenes/actors/player.tscn" id="2_player"]
-[ext_resource type="PackedScene" path="res://scenes/actors/dummy_target.tscn" id="3_dummy"]
-[ext_resource type="Script" path="res://scripts/combat/tracer.gd" id="4_tracer"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
-[ext_resource type="PackedScene" path="res://scenes/world/tower.tscn" id="6_tower"]
-[ext_resource type="PackedScene" path="res://scenes/world/crystal.tscn" id="7_crystal"]
+[ext_resource type="PackedScene" path="res://scenes/map/map_graybox.tscn" id="1_eh1bq"]
+[ext_resource type="PackedScene" path="res://scenes/actors/player.tscn" id="3_s7v56"]
+[ext_resource type="PackedScene" path="res://scenes/world/tower.tscn" id="5_lp24t"]
+[ext_resource type="PackedScene" path="res://scenes/world/crystal.tscn" id="7_hu0eo"]
+[ext_resource type="PackedScene" path="res://scenes/actors/dummy_target.tscn" id="9_xtdla"]
+[ext_resource type="Script" path="res://scripts/combat/tracer.gd" id="11_dqi03"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="12_8xhb3"]
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_main"]
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_a3xi3"]
 sky_top_color = Color(0.22, 0.3, 0.44, 1)
 sky_horizon_color = Color(0.53, 0.58, 0.66, 1)
 ground_bottom_color = Color(0.1, 0.11, 0.13, 1)
 ground_horizon_color = Color(0.46, 0.48, 0.52, 1)
 
-[sub_resource type="Sky" id="Sky_main"]
-sky_material = SubResource("ProceduralSkyMaterial_main")
+[sub_resource type="Sky" id="Sky_2fmw5"]
+sky_material = SubResource("ProceduralSkyMaterial_a3xi3")
 
-[sub_resource type="Environment" id="Environment_main"]
+[sub_resource type="Environment" id="Environment_47khq"]
 background_mode = 2
-sky = SubResource("Sky_main")
+sky = SubResource("Sky_2fmw5")
 ambient_light_source = 2
 ambient_light_color = Color(0.7, 0.75, 0.85, 1)
 ambient_light_energy = 0.5
 
-[node name="Match" type="Node3D"]
+[node name="Match" type="Node3D" unique_id=1215944452]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_main")
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2064481237]
+environment = SubResource("Environment_47khq")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.9, -0.5, 0)
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1225638656]
+transform = Transform3D(0.87758255, 0.37554693, -0.2980157, 0, 0.62161, 0.7833269, 0.47942555, -0.687434, 0.54551405, 0, 0, 0)
 light_energy = 1.4
 shadow_enabled = true
 
-[node name="Map" parent="." instance=ExtResource("1_map")]
+[node name="Map" type="Node3D" parent="." unique_id=403119650 instance=ExtResource("1_eh1bq")]
 
-[node name="Player" parent="." instance=ExtResource("2_player")]
-position = Vector3(60, 0, 4)
-rotation = Vector3(0, 3.14159, 0)
+[node name="Player" type="CharacterBody3D" parent="." unique_id=1230184120 instance=ExtResource("3_s7v56")]
+transform = Transform3D(-1, 0, 2.5351817e-06, 0, 1, 0, -2.5351817e-06, 0, -1, 60, 0, 4)
 
-[node name="Structures" type="Node3D" parent="."]
+[node name="Structures" type="Node3D" parent="." unique_id=1035536671]
 
-[node name="Tower_Blue_Top_T2" parent="Structures" instance=ExtResource("6_tower")]
-position = Vector3(30, 0, 40)
+[node name="Tower_Blue_Top_T2" type="StaticBody3D" parent="Structures" unique_id=1804609993 instance=ExtResource("5_lp24t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 40)
 team = 0
 lane = 0
 
-[node name="Tower_Blue_Top_T1" parent="Structures" instance=ExtResource("6_tower")]
-position = Vector3(30, 0, 65)
+[node name="Tower_Blue_Top_T1" type="StaticBody3D" parent="Structures" unique_id=1386203912 instance=ExtResource("5_lp24t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 65)
 team = 0
 lane = 0
 
-[node name="Tower_Blue_Mid_T2" parent="Structures" instance=ExtResource("6_tower")]
-position = Vector3(60, 0, 40)
+[node name="Tower_Blue_Mid_T2" type="StaticBody3D" parent="Structures" unique_id=2008469888 instance=ExtResource("5_lp24t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 40)
 team = 0
-lane = 1
 
-[node name="Tower_Blue_Mid_T1" parent="Structures" instance=ExtResource("6_tower")]
-position = Vector3(60, 0, 65)
+[node name="Tower_Blue_Mid_T1" type="StaticBody3D" parent="Structures" unique_id=1058849426 instance=ExtResource("5_lp24t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 65)
 team = 0
-lane = 1
 
-[node name="Tower_Blue_Bot_T2" parent="Structures" instance=ExtResource("6_tower")]
-position = Vector3(90, 0, 40)
+[node name="Tower_Blue_Bot_T2" type="StaticBody3D" parent="Structures" unique_id=1207975246 instance=ExtResource("5_lp24t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 40)
 team = 0
 lane = 2
 
-[node name="Tower_Blue_Bot_T1" parent="Structures" instance=ExtResource("6_tower")]
-position = Vector3(90, 0, 65)
+[node name="Tower_Blue_Bot_T1" type="StaticBody3D" parent="Structures" unique_id=1912826762 instance=ExtResource("5_lp24t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 65)
 team = 0
 lane = 2
 
-[node name="Tower_Red_Top_T1" parent="Structures" instance=ExtResource("6_tower")]
-position = Vector3(30, 0, 85)
+[node name="Tower_Red_Top_T1" type="StaticBody3D" parent="Structures" unique_id=1996482238 instance=ExtResource("5_lp24t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 85)
 lane = 0
 
-[node name="Tower_Red_Top_T2" parent="Structures" instance=ExtResource("6_tower")]
-position = Vector3(30, 0, 110)
+[node name="Tower_Red_Top_T2" type="StaticBody3D" parent="Structures" unique_id=296859315 instance=ExtResource("5_lp24t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 110)
 lane = 0
 
-[node name="Tower_Red_Mid_T1" parent="Structures" instance=ExtResource("6_tower")]
-position = Vector3(60, 0, 85)
-lane = 1
+[node name="Tower_Red_Mid_T1" type="StaticBody3D" parent="Structures" unique_id=733026933 instance=ExtResource("5_lp24t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 85)
 
-[node name="Tower_Red_Mid_T2" parent="Structures" instance=ExtResource("6_tower")]
-position = Vector3(60, 0, 110)
-lane = 1
+[node name="Tower_Red_Mid_T2" type="StaticBody3D" parent="Structures" unique_id=68770400 instance=ExtResource("5_lp24t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 110)
 
-[node name="Tower_Red_Bot_T1" parent="Structures" instance=ExtResource("6_tower")]
-position = Vector3(90, 0, 85)
+[node name="Tower_Red_Bot_T1" type="StaticBody3D" parent="Structures" unique_id=1407023092 instance=ExtResource("5_lp24t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 85)
 lane = 2
 
-[node name="Tower_Red_Bot_T2" parent="Structures" instance=ExtResource("6_tower")]
-position = Vector3(90, 0, 110)
+[node name="Tower_Red_Bot_T2" type="StaticBody3D" parent="Structures" unique_id=349323152 instance=ExtResource("5_lp24t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 110)
 lane = 2
 
-[node name="Crystal_Blue" parent="Structures" instance=ExtResource("7_crystal")]
-position = Vector3(60, 0, 10)
+[node name="Crystal_Blue" type="StaticBody3D" parent="Structures" unique_id=1566310592 instance=ExtResource("7_hu0eo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 10)
 
-[node name="Crystal_Red" parent="Structures" instance=ExtResource("7_crystal")]
-position = Vector3(60, 0, 140)
+[node name="Crystal_Red" type="StaticBody3D" parent="Structures" unique_id=1584136895 instance=ExtResource("7_hu0eo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 140)
 team = 1
 
-[node name="Targets" type="Node3D" parent="."]
+[node name="Targets" type="Node3D" parent="." unique_id=89238010]
 
-[node name="TargetA" parent="Targets" instance=ExtResource("3_dummy")]
-position = Vector3(48, 0.9, 30)
+[node name="TargetA" type="StaticBody3D" parent="Targets" unique_id=1601881815 instance=ExtResource("9_xtdla")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48, 0.9, 30)
 
-[node name="TargetB" parent="Targets" instance=ExtResource("3_dummy")]
-position = Vector3(43, 0.9, 26)
+[node name="TargetB" type="StaticBody3D" parent="Targets" unique_id=154983262 instance=ExtResource("9_xtdla")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 0.9, 26)
 
-[node name="TargetC" parent="Targets" instance=ExtResource("3_dummy")]
-position = Vector3(53, 0.9, 26)
+[node name="TargetC" type="StaticBody3D" parent="Targets" unique_id=2139611918 instance=ExtResource("9_xtdla")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 0.9, 26)
 
-[node name="TargetFar" parent="Targets" instance=ExtResource("3_dummy")]
-position = Vector3(43, 0.9, 21.5)
+[node name="TargetFar" type="StaticBody3D" parent="Targets" unique_id=1213945317 instance=ExtResource("9_xtdla")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 0.9, 21.5)
 
-[node name="Tracers" type="Node3D" parent="."]
-script = ExtResource("4_tracer")
+[node name="Tracers" type="Node3D" parent="." unique_id=1187259066]
+script = ExtResource("11_dqi03")
 
-[node name="UI" type="CanvasLayer" parent="."]
+[node name="UI" type="CanvasLayer" parent="." unique_id=1432803727]
 
-[node name="HUD" parent="UI" instance=ExtResource("5_hud")]
+[node name="HUD" type="Control" parent="UI" unique_id=63328881 instance=ExtResource("12_8xhb3")]

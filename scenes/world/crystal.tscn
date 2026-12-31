@@ -1,55 +1,54 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/world/crystal.gd" id="1_crystal"]
-[ext_resource type="Script" path="res://scripts/core/health.gd" id="2_health"]
-[ext_resource type="Script" path="res://scripts/core/hitbox.gd" id="3_hitbox"]
-[ext_resource type="Script" path="res://scripts/world/health_bar_3d.gd" id="4_bar"]
+[ext_resource type="Script" path="res://scripts/world/crystal.gd" id="1_2tv8b"]
+[ext_resource type="Script" path="res://scripts/core/hitbox.gd" id="2_s6nm3"]
+[ext_resource type="Script" path="res://scripts/core/health.gd" id="3_utds5"]
+[ext_resource type="Script" path="res://scripts/world/health_bar_3d.gd" id="4_f0epf"]
 
-[sub_resource type="StandardMaterial3D" id="Mat_core"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4xlp7"]
 albedo_color = Color(0.35, 0.65, 1, 1)
 roughness = 0.2
 emission_enabled = true
 emission = Color(0.2, 0.45, 0.9, 1)
 emission_energy_multiplier = 0.8
 
-[sub_resource type="BoxMesh" id="Mesh_core"]
+[sub_resource type="BoxMesh" id="BoxMesh_mdfry"]
 size = Vector3(2.2, 3.2, 2.2)
 
-[sub_resource type="BoxShape3D" id="Shape_body"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_pacq8"]
 size = Vector3(2.4, 3.2, 2.4)
 
-[sub_resource type="BoxShape3D" id="Shape_hitbox"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_cy1we"]
 size = Vector3(3, 3.6, 3)
 
-[node name="Crystal" type="StaticBody3D"]
-collision_layer = 1
+[node name="Crystal" type="StaticBody3D" unique_id=1566310592]
 collision_mask = 0
-script = ExtResource("1_crystal")
+script = ExtResource("1_2tv8b")
 
-[node name="Core" type="MeshInstance3D" parent="."]
+[node name="Core" type="MeshInstance3D" parent="." unique_id=1357815900]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
-mesh = SubResource("Mesh_core")
-material_override = SubResource("Mat_core")
+material_override = SubResource("StandardMaterial3D_4xlp7")
+mesh = SubResource("BoxMesh_mdfry")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1036018442]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
-shape = SubResource("Shape_body")
+shape = SubResource("BoxShape3D_pacq8")
 
-[node name="Hitbox" type="Area3D" parent="."]
+[node name="Hitbox" type="Area3D" parent="." unique_id=52767391]
 collision_layer = 16
 collision_mask = 0
-script = ExtResource("3_hitbox")
+script = ExtResource("2_s6nm3")
 team = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Hitbox"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hitbox" unique_id=1064888317]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
-shape = SubResource("Shape_hitbox")
+shape = SubResource("BoxShape3D_cy1we")
 
-[node name="Health" type="Node" parent="."]
-script = ExtResource("2_health")
+[node name="Health" type="Node" parent="." unique_id=1267498804]
+script = ExtResource("3_utds5")
 max_hp = 6000.0
 
-[node name="HealthBar" type="Node3D" parent="."]
+[node name="HealthBar" type="Node3D" parent="." unique_id=1767192837]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.6, 0)
-script = ExtResource("4_bar")
+script = ExtResource("4_f0epf")
 width = 4.0
