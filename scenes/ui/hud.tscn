@@ -55,7 +55,7 @@ offset_bottom = 52.0
 grow_horizontal = 2
 theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.85, 0.9, 1, 0.75)
-text = "LMB fire   |   R reload   |   Esc pause   |   F1 test hit   |   F2 test death"
+text = "WASD move  |  Space jump  |  LMB fire  |  R reload  |  Esc pause  |  F1 hurt  |  F2 die  |  F3 DMG x100  |  F4 debug"
 horizontal_alignment = 1
 
 [node name="ReloadLabel" type="Label" parent="." unique_id=1633875157]

@@ -61,6 +61,9 @@ func _run_all() -> void:
 	_check(is_equal_approx(camera.global_position.y, 1.6), "眼睛高度 1.6m（y=%.2f）" % camera.global_position.y)
 	_check(hud.get_node("HpLabel").text.contains("1000"), "HUD 收到初始血量（%s）" % hud.get_node("HpLabel").text)
 	_check(GameState.phase == GameState.Phase.RUNNING, "比赛进入 RUNNING 状态")
+	var onboarding: Label = hud.get_node("OnboardingLabel")
+	_check(onboarding.visible and onboarding.text.contains("15:00"),
+		"开局弹出规则提示（%s）" % onboarding.text.replace("\n", " / "))
 
 	await _check_movement(player)
 	await _check_jump(player, head)
@@ -89,6 +92,7 @@ func _run_all() -> void:
 	await _check_minion_spawn(match_scene)
 	await _check_hud_p0(match_scene, hud)
 	await _check_debug_p1(match_scene, player, weapon, hud)
+	await _check_hud_visibility_p2(match_scene, player, hud)
 	await _check_tower_readability(player, hud, weapon, match_scene)
 	await _check_structures(player, hud, weapon, match_scene)
 	await _check_time_limit(hud)
@@ -729,6 +733,58 @@ func _check_debug_p1(match_scene: Node, player: Player, weapon: Rifle, hud: Hud)
 		"记录上一发：%.1fm / %.0f 伤害 / 命中" % [weapon.last_shot_distance, weapon.last_shot_damage])
 	camera.position = Vector3.ZERO
 	player.set_physics_process(true)
+
+## P2 玩家可见：小兵血条 + 准星报小兵血量 + 开局规则提示 + 操作表
+func _check_hud_visibility_p2(match_scene: Node, player: Player, hud: Hud) -> void:
+	# 1) 小兵血条
+	var melee: MinionStats = load("res://resources/minions/melee.tres")
+	var bucket: Array[Node] = []
+	var minion: Node = _spawn_minion(match_scene, Team.RED, 90.0, 50.0, melee, bucket)
+	await get_tree().physics_frame
+	var bar: Node3D = minion.get_node("HealthBar")
+	_check(bar != null and is_equal_approx(bar.ratio(), 1.0), "小兵头顶有血条且开局满格（%.2f）" % bar.ratio())
+	_check(bar.position.y > 1.5, "血条在小兵头顶上方（y=%.2f）" % bar.position.y)
+	minion.get_node("Health").take_damage(150.0, null)
+	await get_tree().physics_frame
+	_check(is_equal_approx(bar.ratio(), 0.5), "掉一半血后血条比例 0.5（%.2f）" % bar.ratio())
+
+	# 2) 准星指到小兵：显示阵营 + 血量
+	Events.aim_target_changed.emit(minion)
+	await _wait_process_frames(3)
+	var aim: Label = hud.get_node("AimLabel")
+	_check(aim.visible and aim.text.contains("MINION"), "准星指向小兵显示类别（%s）" % aim.text)
+	_check(aim.text.contains("ENEMY") and aim.text.contains("150 / 300"), "敌方小兵显示 ENEMY + 血量（%s）" % aim.text)
+	# 友军分支：直接走准星标签用的同一个函数，避免依赖逐帧刷新的时序
+	var friendly: Node = _spawn_minion(match_scene, Team.BLUE, 90.0, 45.0, melee, bucket)
+	await get_tree().physics_frame
+	var friend_info: Dictionary = hud._describe_target(friendly, true)
+	_check(String(friend_info["text"]).contains("FRIENDLY") and String(friend_info["text"]).contains("MINION"),
+		"友军小兵显示 FRIENDLY（%s）" % friend_info["text"])
+	Events.aim_target_changed.emit(null)
+	await _wait_process_frames(3)
+	_check(not aim.visible, "准星离开后不再显示标签")
+	for node in bucket:
+		if is_instance_valid(node):
+			node.queue_free()
+	await get_tree().physics_frame
+
+	# 3) 开局规则提示：写清规则、自动收起（是否出现已在开局时验过）
+	var onboarding: Label = hud.get_node("OnboardingLabel")
+	_check(onboarding.text.contains("15:00") and onboarding.text.contains("3 LANES"), "提示里写了 15:00 与三路（%s）" % onboarding.text.replace("\n", " / "))
+	_check(onboarding.text.contains("CRYSTAL") and onboarding.text.contains("WASD"), "提示里写了水晶目标与操作键")
+	hud._onboarding_left = 0.01
+	await _wait_process_frames(6)
+	_check(not onboarding.visible, "提示 5 秒后自动收起（不用按键）")
+
+	# 4) 操作表：文档里要有 WASD / Space 行，HUD 顶部操作行也要有
+	var hint: Label = hud.get_node("HintLabel")
+	_check(hint.text.contains("WASD") and hint.text.contains("Space"), "HUD 顶部操作行有 WASD/Space（%s）" % hint.text)
+	var file := FileAccess.open("res://DEVELOPMENT.md", FileAccess.READ)
+	_check(file != null, "能读到 DEVELOPMENT.md")
+	if file != null:
+		var doc := file.get_as_text()
+		_check(doc.contains("| `W A S D` |") and doc.contains("| `Space` |"), "操作表里补上了 WASD / Space 两行")
+		_check(doc.contains("| `F4` |"), "操作表里也有 F4")
 
 ## 15:00 硬时限：到点还没拆水晶直接判负（放最后测，它会让比赛立刻结束）
 func _check_time_limit(hud: Hud) -> void:

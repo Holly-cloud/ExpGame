@@ -60,6 +60,9 @@ var _unlock_label: Label
 ## 解锁横幅还能显示几秒 / 一共弹过几次（测试用）。
 var _unlock_left := 0.0
 var _unlock_shows := 0
+## 开局规则提示（只显示几秒，不做教程）。
+var _onboarding_label: Label
+var _onboarding_left := 0.0
 
 ## 剩余不足这么多秒时倒计时变红闪烁。
 const CLOCK_WARN_SECONDS := 60.0
@@ -67,6 +70,8 @@ const CLOCK_COLOR := Color(0.88, 0.92, 0.96)
 const CLOCK_WARN_COLOR := Color(1.0, 0.36, 0.30)
 ## 解锁横幅显示时长（秒）。
 const UNLOCK_BANNER_SECONDS := 3.0
+## 开局规则提示显示时长（秒）。
+const ONBOARDING_SECONDS := 5.0
 
 func _ready() -> void:
 	# 暂停时 HUD 仍要刷新，否则暂停提示框永远不会出现
@@ -89,6 +94,7 @@ func _ready() -> void:
 	Events.crystal_unlocked.connect(_on_crystal_unlocked)
 	_boost_label = _build_boost_label()
 	_build_top_info()
+	_build_onboarding()
 	_refresh_labels()
 
 func _process(delta: float) -> void:
@@ -115,6 +121,7 @@ func _process(delta: float) -> void:
 	_update_wave()
 	_update_towers()
 	_update_unlock(delta)
+	_update_onboarding(delta)
 
 func _draw() -> void:
 	if _dead:
@@ -296,6 +303,27 @@ func _build_top_info() -> void:
 	_unlock_label.offset_bottom = 256.0
 	_unlock_label.visible = false
 
+## 开局规则提示：一屏三行，5 秒后自动收，不做整页教程。
+func _build_onboarding() -> void:
+	_onboarding_label = _make_label("OnboardingLabel", "", 22, Color(0.94, 0.97, 0.90))
+	_onboarding_label.anchor_left = 0.5
+	_onboarding_label.anchor_right = 0.5
+	_onboarding_label.offset_left = -390.0
+	_onboarding_label.offset_right = 390.0
+	_onboarding_label.offset_top = 300.0
+	_onboarding_label.offset_bottom = 396.0
+	_onboarding_label.text = "DESTROY THE ENEMY CRYSTAL BEFORE 15:00\n3 LANES · 2 TOWERS EACH · CRYSTAL UNLOCKS WHEN BOTH TOWERS FALL\nWASD MOVE · SPACE JUMP · LMB FIRE · R RELOAD"
+	_onboarding_left = ONBOARDING_SECONDS
+
+## 开局提示倒计时：暂停时不走，到点自己收起。
+func _update_onboarding(delta: float) -> void:
+	if _onboarding_left <= 0.0:
+		_onboarding_label.visible = false
+		return
+	if not get_tree().paused:
+		_onboarding_left -= delta
+	_onboarding_label.visible = true
+
 ## 生成一个 HUD 文字节点（英文文案：引擎自带字体没有中文字形）。
 func _make_label(label_name: String, text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -392,6 +420,8 @@ func _describe_target(target: Node, friendly: bool) -> Dictionary:
 		kind = "CRYSTAL"
 	elif target.is_in_group("dummies"):
 		kind = "TRAINING TARGET"
+	elif target.is_in_group("minions"):
+		kind = "MINION"
 	var text := ("FRIENDLY " if friendly else "ENEMY ") + kind
 	var health := target.get_node_or_null("Health")
 	if health != null:

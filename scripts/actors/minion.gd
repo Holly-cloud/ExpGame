@@ -8,6 +8,7 @@ const Team = preload("res://scripts/components/team.gd")
 const Health = preload("res://scripts/components/health.gd")
 const DamageReceiver = preload("res://scripts/components/damage_receiver.gd")
 const MinionStats = preload("res://scripts/actors/minion_stats.gd")
+const HealthBar3D = preload("res://scripts/world/health_bar_3d.gd")
 
 ## 物理层：蓝兵在第 3 层（4），红兵在第 4 层（8）。
 ## 小兵不参与任何碰撞（mask = 0）：它们只沿本路直线走，绕塔寻路这版不做，
@@ -39,6 +40,7 @@ var target_team := -1
 @onready var health: Health = $Health
 @onready var damage_receiver: DamageReceiver = $DamageReceiver
 @onready var mesh: MeshInstance3D = $MeshInstance3D
+@onready var bar: HealthBar3D = $HealthBar
 
 var _destroyed := false
 var _scan_left := 0.0
@@ -55,6 +57,8 @@ func _ready() -> void:
 		health.reset()
 		_tint()
 	health.died.connect(_on_died)
+	health.changed.connect(_on_health_changed)
+	bar.set_ratio(1.0)
 
 func get_team() -> int:
 	return team
@@ -165,6 +169,10 @@ func _walk_to(point: Vector3, delta: float) -> void:
 func _stand_still() -> void:
 	velocity = Vector3.ZERO
 	move_and_slide()
+
+## 血条跟着血量走（低血自动变红由血条组件自己处理）。
+func _on_health_changed(current: float, maximum: float) -> void:
+	bar.set_ratio(0.0 if maximum <= 0.0 else current / maximum)
 
 func _on_died(_source: Node) -> void:
 	_destroyed = true

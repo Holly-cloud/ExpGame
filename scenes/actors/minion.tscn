@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/actors/minion.gd" id="1_minion"]
 [ext_resource type="Script" path="res://scripts/components/damage_receiver.gd" id="2_receiver"]
 [ext_resource type="Script" path="res://scripts/components/health.gd" id="3_health"]
+[ext_resource type="Script" path="res://scripts/world/health_bar_3d.gd" id="4_bar"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
 albedo_color = Color(0.35, 0.62, 1, 1)
@@ -42,6 +43,12 @@ script = ExtResource("2_receiver")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="DamageReceiver"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
 shape = SubResource("CapsuleShape3D_receiver")
+
+[node name="HealthBar" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, 0)
+script = ExtResource("4_bar")
+width = 0.9
+height = 0.12
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("3_health")
