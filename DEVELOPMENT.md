@@ -10,6 +10,12 @@
 
 ---
 
+## 开发规范
+
+开发规范统一在 [`standards/`](standards/README.md)。动手前先读 [规范区索引](standards/README.md)。
+
+---
+
 ## 1. 环境与安装
 
 | 项 | 说明 |
