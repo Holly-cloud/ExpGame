@@ -169,7 +169,7 @@ func _handle_weapon() -> void:
 
 ## 挨一下：amount 掉血，from_position 是伤害来源的世界坐标（不知道就传 Vector3.INF）。
 ## 所有对玩家的伤害都走这里，HUD 才能收到受击方向。
-func take_hit(amount: float, from_position: Vector3 = Vector3.INF) -> void:
+func take_hit(amount: float, from_position: Vector3 = Vector3.INF, _source: Node = null) -> void:
 	if _dead or not health.is_alive():
 		return
 	var local_dir := Vector3.ZERO

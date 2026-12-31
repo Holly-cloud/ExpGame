@@ -54,6 +54,12 @@ func is_alive() -> bool:
 func get_team() -> int:
 	return team
 
+## 挨打入口（小兵 / 玩家通用，签名和玩家、小兵一致）：交给自己的 DamageReceiver 判阵营。
+func take_hit(amount: float, _from_position: Vector3 = Vector3.INF, source: Node = null) -> void:
+	if not is_alive():
+		return
+	damage_receiver.take_damage(amount, source)
+
 func _physics_process(_delta: float) -> void:
 	if not is_alive():
 		return

@@ -83,6 +83,7 @@ func _run_all() -> void:
 	await _check_damage_and_death(player, hud, weapon)
 	await _check_damage_boost(player, weapon, hud, match_scene)
 	await _check_minion_walk(match_scene)
+	await _check_minion_fight(match_scene, player, weapon)
 	await _check_tower_readability(player, hud, weapon, match_scene)
 	await _check_structures(player, hud, weapon, match_scene)
 	GameState.set_paused(true)
@@ -358,6 +359,125 @@ func _check_hourglass_component() -> void:
 	_check(glass.is_running(), "查询不会把沙漏结算掉")
 	glass.cancel()
 	glass.queue_free()
+
+## 小兵战斗：遇敌停下互打、目标优先级、打塔半伤、打玩家、友军免伤、死亡移除、塔优先小兵
+func _check_minion_fight(match_scene: Node, player: Player, weapon: Rifle) -> void:
+	var melee: MinionStats = load("res://resources/minions/melee.tres")
+	var red_tower: Tower = match_scene.get_node("Structures/Tower_Red_Mid_T1")
+	var blue_tower: Tower = match_scene.get_node("Structures/Tower_Blue_Mid_T1")
+	var red_tower_health: Health = red_tower.get_node("Health")
+	var blue_tower_health: Health = blue_tower.get_node("Health")
+	var player_health: Health = player.get_node("Health")
+	var spawned: Array[Node] = []
+
+	# 这段只测小兵行为：先让所有塔停火，免得塔把小兵打死打乱结论（结尾会恢复）
+	var towers := get_tree().get_nodes_in_group("towers")
+	for tower in towers:
+		tower.set_physics_process(false)
+
+	# 1) 两兵迎面相遇：停下、互相攻击
+	var blue: Node = _spawn_minion(match_scene, Team.BLUE, 60.0, 60.0, melee, spawned)
+	var red: Node = _spawn_minion(match_scene, Team.RED, 60.0, 70.0, melee, spawned)
+	for i in 90:
+		await get_tree().physics_frame
+	var blue_health: Health = blue.get_node("Health")
+	var red_health: Health = red.get_node("Health")
+	_check(blue.target != null and blue.target.is_in_group("minions"), "小兵先锁敌方小兵")
+	_check(blue_health.current < 300.0 and red_health.current < 300.0,
+		"遇敌停下互相攻击（蓝 %.0f / 红 %.0f）" % [blue_health.current, red_health.current])
+	var gap: float = blue.global_position.distance_to(red.global_position)
+	_check(gap > 1.0 and gap < 3.2, "在近战射程附近停住（间距 %.2fm）" % gap)
+
+	# 2) 优先级：旁边只有塔时先打塔
+	var hero: Node = _spawn_minion(match_scene, Team.BLUE, 60.0, 83.0, melee, spawned)
+	for i in 15:
+		await get_tree().physics_frame
+	_check(hero.target == red_tower, "附近只有塔时打塔")
+
+	# 3) 打塔伤害 ×0.5（20 -> 10）
+	red_tower_health.reset()
+	var before_tower: float = red_tower_health.current
+	for i in 75:
+		await get_tree().physics_frame
+	var tower_drop: float = before_tower - red_tower_health.current
+	_check(tower_drop >= 10.0 and absf(fmod(tower_drop, 10.0)) < 0.01,
+		"小兵打塔是半伤（掉了 %.0f，是 10 的整数倍）" % tower_drop)
+
+	# 4) 旁边来了敌方小兵：转火小兵，不再打塔
+	var guard: Node = _spawn_minion(match_scene, Team.RED, 60.0, 87.0, melee, spawned)
+	for i in 15:
+		await get_tree().physics_frame
+	_check(hero.target == guard, "有敌方小兵时优先打小兵（不继续打塔）")
+
+	# 4) 打玩家（挑一块没有塔的空地，避免小兵改打塔）
+	var attacker: Node = _spawn_minion(match_scene, Team.RED, 45.0, 26.5, melee, spawned)
+	player.global_position = Vector3(45.0, 0.0, 25.0)
+	player_health.reset()
+	for i in 75:
+		await get_tree().physics_frame
+	_check(attacker.target == player, "没有小兵和塔时，小兵会打玩家")
+	_check(player_health.current < player_health.max_hp, "小兵能打掉玩家血（%.0f）" % player_health.current)
+
+	# 5) 友军免伤：蓝兵贴着蓝塔也不掉血
+	blue_tower_health.reset()
+	_spawn_minion(match_scene, Team.BLUE, 60.0, 63.0, melee, spawned)
+	for i in 75:
+		await get_tree().physics_frame
+	_check(is_equal_approx(blue_tower_health.current, blue_tower_health.max_hp),
+		"友军小兵不打自家塔（塔血 %.0f）" % blue_tower_health.current)
+
+	# 6) 塔优先小兵
+	var tower_target: Node3D = red_tower.selector.find_target(red_tower.global_position + Vector3(0.0, 4.2, 0.0), red_tower.team)
+	_check(tower_target != null and tower_target.is_in_group("minions"),
+		"塔优先锁小兵（%s）" % (tower_target.name if tower_target != null else "无"))
+
+	# 7) 死亡直接移除
+	var dying: Node = _spawn_minion(match_scene, Team.BLUE, 90.0, 55.0, melee, spawned)
+	await get_tree().physics_frame
+	var dying_health: Health = dying.get_node("Health")
+	dying_health.take_damage(999.0, null)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check(not is_instance_valid(dying), "小兵死亡后直接从场景移除（不给金币/经验）")
+
+	# 8) 玩家能打小兵
+	player.set_physics_process(false)
+	var camera: Camera3D = _camera_of(player)
+	var target_minion: Node = _spawn_minion(match_scene, Team.RED, 60.0, 100.0, melee, spawned)
+	await get_tree().physics_frame
+	var minion_health: Health = target_minion.get_node("Health")
+	camera.global_position = Vector3(60.0, 1.6, 95.0)
+	camera.look_at(Vector3(60.0, 0.9, 100.0), Vector3.UP)
+	await _fire(weapon)
+	_check(is_equal_approx(minion_health.current, 275.0), "玩家一发打掉小兵 25 血（300 -> %.0f）" % minion_health.current)
+	camera.position = Vector3.ZERO
+	player.set_physics_process(true)
+
+	# 收尾：清掉测试小兵，把塔和玩家的血还原，别影响后面的塔/水晶用例
+	for node in spawned:
+		if is_instance_valid(node):
+			node.queue_free()
+	spawned.clear()
+	await get_tree().physics_frame
+	red_tower_health.reset()
+	blue_tower_health.reset()
+	player_health.reset()
+	player.global_position = Vector3(60.0, 0.0, 4.0)
+	for tower in towers:
+		if is_instance_valid(tower):
+			tower.set_physics_process(true)
+
+## 生成一个测试小兵（不参与正式刷兵）
+func _spawn_minion(match_scene: Node, team: int, x: float, z: float, stats: MinionStats, bucket: Array[Node]) -> Node:
+	var minion: Node = load("res://scenes/actors/minion.tscn").instantiate()
+	minion.stats = stats
+	minion.team = team
+	minion.lane_x = x
+	minion.goal_z = 132.0 if team == Team.BLUE else 18.0
+	minion.position = Vector3(x, 0.9, z)
+	match_scene.add_child(minion)
+	bucket.append(minion)
+	return minion
 
 ## 小兵走路：本路中线直行、不偏、到敌方基地门口停下
 func _check_minion_walk(match_scene: Node) -> void:

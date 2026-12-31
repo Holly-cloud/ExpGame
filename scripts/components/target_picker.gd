@@ -28,8 +28,11 @@ func find_target(from: Vector3, my_team: int) -> Node3D:
 	var best: Node3D = null
 	var best_priority := 99
 	for node in _candidates:
+		# 小兵会自杀（死亡即移除），组里的节点可能已经失效，先判有效再转换
+		if not is_instance_valid(node):
+			continue
 		var unit := node as Node3D
-		if unit == null or not is_instance_valid(unit) or not unit.has_method("is_alive"):
+		if unit == null or not unit.has_method("is_alive"):
 			continue
 		if not unit.is_alive() or not Team.is_enemy(unit.get_team(), my_team):
 			continue
