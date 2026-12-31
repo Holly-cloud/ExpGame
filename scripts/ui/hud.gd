@@ -49,6 +49,8 @@ var _friendly_until := 0.0
 @onready var _end_label: Label = $EndLabel
 @onready var _crystal_label: Label = $CrystalLabel
 @onready var _aim_label: Label = $AimLabel
+## F3 百倍伤害提示：自身状态只由 damage_boost_changed 事件驱动，不引用武器节点。
+var _boost_label: Label
 
 func _ready() -> void:
 	# 暂停时 HUD 仍要刷新，否则暂停提示框永远不会出现
@@ -67,6 +69,8 @@ func _ready() -> void:
 	Events.damage_blocked.connect(_on_damage_blocked)
 	Events.friendly_fire_blocked.connect(_on_friendly_fire_blocked)
 	Events.aim_target_changed.connect(_on_aim_target_changed)
+	Events.damage_boost_changed.connect(_on_damage_boost_changed)
+	_boost_label = _build_boost_label()
 	_refresh_labels()
 
 func _process(delta: float) -> void:
@@ -208,6 +212,30 @@ func _on_reload_started(duration: float) -> void:
 func _on_reload_finished() -> void:
 	_reload_showing = false
 	_reload_elapsed = 0.0
+
+## F3 百倍伤害提示：做得显眼一点，避免以为是自己改坏了数值。
+func _build_boost_label() -> Label:
+	var label := Label.new()
+	label.name = "BoostLabel"
+	label.text = "DAMAGE x100"
+	label.visible = false
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.anchor_left = 0.5
+	label.anchor_right = 0.5
+	label.offset_left = -180.0
+	label.offset_right = 180.0
+	label.offset_top = 96.0
+	label.offset_bottom = 150.0
+	label.add_theme_font_size_override("font_size", 40)
+	label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.12))
+	label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0))
+	label.add_theme_constant_override("outline_size", 6)
+	add_child(label)
+	return label
+
+func _on_damage_boost_changed(enabled: bool) -> void:
+	_boost_label.visible = enabled
 
 ## 结算：胜/负 + 用时 + 拆塔数 + 死亡次数。
 func _on_match_ended(result: int, time: float, towers: int, deaths: int) -> void:

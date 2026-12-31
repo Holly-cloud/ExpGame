@@ -80,6 +80,7 @@ func _run_all() -> void:
 	player.set_physics_process(true)
 	player.set_process_unhandled_input(true)
 	await _check_damage_and_death(player, hud, weapon)
+	await _check_damage_boost(player, weapon, hud, match_scene)
 	await _check_tower_readability(player, hud, weapon, match_scene)
 	await _check_structures(player, hud, weapon, match_scene)
 	GameState.set_paused(true)
@@ -109,12 +110,12 @@ func _check_startup() -> void:
 			layers_ok = false
 	_check(layers_ok, "六个碰撞层命名正确（world/player/blue_unit/red_unit/damage_receiver/trigger）")
 
-	var actions := ["move_forward", "move_back", "move_left", "move_right", "jump", "fire", "reload", "training_hit", "training_kill"]
+	var actions := ["move_forward", "move_back", "move_left", "move_right", "jump", "fire", "reload", "training_hit", "training_kill", "toggle_damage_boost"]
 	var actions_ok := true
 	for action in actions:
 		if not InputMap.has_action(action):
 			actions_ok = false
-	_check(actions_ok, "九个输入动作全部注册")
+	_check(actions_ok, "十个输入动作全部注册")
 
 	_check(get_node_or_null("/root/Events") != null and get_node_or_null("/root/GameState") != null, "Events / GameState 自动加载已就绪")
 	_check(GameState.phase == GameState.Phase.RUNNING, "启动后 GameState 进入 RUNNING 状态")
@@ -128,6 +129,7 @@ func _check_assets_load() -> void:
 		"res://scripts/components/health.gd",
 		"res://scripts/components/damage_receiver.gd",
 		"res://scripts/components/target_picker.gd",
+		"res://scripts/components/hourglass.gd",
 		"res://scripts/combat/weapon_stats.gd",
 		"res://scripts/combat/rifle.gd",
 		"res://scripts/combat/tracer.gd",
@@ -145,7 +147,7 @@ func _check_assets_load() -> void:
 		if script == null or not script.can_instantiate():
 			scripts_ok = false
 			printerr("脚本无法加载或无法实例化：" + path)
-	_check(scripts_ok, "16 个脚本全部解析成功（不依赖全局类缓存）")
+	_check(scripts_ok, "17 个脚本全部解析成功（不依赖全局类缓存）")
 
 	var scenes := [
 		"res://scenes/main.tscn",
@@ -354,6 +356,74 @@ func _check_hourglass_component() -> void:
 	_check(glass.is_running(), "查询不会把沙漏结算掉")
 	glass.cancel()
 	glass.queue_free()
+
+## F3 百倍伤害调试开关：输入绑定、倍率切换、资源数值不变、HUD 提示、暂停不触发
+func _check_damage_boost(player: Player, weapon: Rifle, hud: Hud, match_scene: Node) -> void:
+	var bound_f3 := false
+	for event in InputMap.action_get_events("toggle_damage_boost"):
+		var key := event as InputEventKey
+		if key != null and (key.keycode == KEY_F3 or key.physical_keycode == KEY_F3):
+			bound_f3 = true
+	_check(InputMap.has_action("toggle_damage_boost") and bound_f3, "InputMap 有 toggle_damage_boost 且绑在 F3")
+
+	_check(is_equal_approx(weapon.damage_multiplier, 1.0) and not weapon.damage_boosted, "默认伤害倍率 1.0（未开启）")
+	_check(is_equal_approx(weapon.stats.damage, 25.0), "默认 stats.damage 是 25")
+	_check(is_equal_approx(weapon.stats.damage * weapon.damage_multiplier, 25.0), "默认单发伤害 25")
+
+	var boost_events := []
+	var on_boost := func(enabled: bool) -> void: boost_events.append(enabled)
+	Events.damage_boost_changed.connect(on_boost)
+
+	# 走真实输入：按一下 F3
+	Input.action_press("toggle_damage_boost")
+	await get_tree().physics_frame
+	Input.action_release("toggle_damage_boost")
+	await get_tree().physics_frame
+	_check(weapon.damage_boosted and is_equal_approx(weapon.damage_multiplier, 100.0),
+		"按 F3 开启百倍伤害（倍率 %.0f）" % weapon.damage_multiplier)
+	_check(is_equal_approx(weapon.stats.damage, 25.0), "开启后 rifle.tres 的 stats.damage 仍是 25（资源没被改）")
+	_check(is_equal_approx(weapon.stats.damage * weapon.damage_multiplier, 2500.0), "开启后单发伤害 2500")
+	_check(boost_events.size() == 1 and boost_events[0] == true, "Events.damage_boost_changed 发出 enabled=true")
+	var boost_label: Label = hud.get_node_or_null("BoostLabel")
+	_check(boost_label != null and boost_label.visible and boost_label.text.contains("100"),
+		"HUD 显示 DAMAGE x100（%s）" % (boost_label.text if boost_label != null else "缺节点"))
+
+	# 再按一次恢复
+	Input.action_press("toggle_damage_boost")
+	await get_tree().physics_frame
+	Input.action_release("toggle_damage_boost")
+	await get_tree().physics_frame
+	_check(not weapon.damage_boosted and is_equal_approx(weapon.damage_multiplier, 1.0), "再按一次 F3 恢复 1.0（单发 25）")
+	_check(boost_label != null and not boost_label.visible, "恢复后 HUD 收起百倍提示")
+
+	# 暂停时按 F3 不生效
+	GameState.set_paused(true)
+	Input.action_press("toggle_damage_boost")
+	for i in 3:
+		await get_tree().physics_frame
+	Input.action_release("toggle_damage_boost")
+	GameState.set_paused(false)
+	await get_tree().physics_frame
+	_check(not weapon.damage_boosted, "暂停时按 F3 不触发")
+	Events.damage_boost_changed.disconnect(on_boost)
+
+	# 实测伤害：100 血靶子，普通一发 25，开启后一发打掉
+	player.set_physics_process(false)
+	var camera: Camera3D = _camera_of(player)
+	var target: DummyTarget = match_scene.get_node("Targets/TargetB")
+	var target_health: Health = target.get_node("Health")
+	target_health.current = target_health.max_hp
+	camera.global_position = target.global_position + Vector3(2.0, 1.6, 0.0)
+	camera.look_at(target.global_position + Vector3(0.0, 0.9, 0.0), Vector3.UP)
+	await _fire(weapon)
+	_check(is_equal_approx(target_health.current, 75.0), "普通枪一发打掉 25（100 -> %.0f）" % target_health.current)
+	weapon.toggle_damage_boost()
+	await _fire(weapon)
+	_check(not target_health.is_alive(), "开启百倍后一发打掉 100 血靶子（2500 伤害）")
+	weapon.toggle_damage_boost()
+	_check(is_equal_approx(weapon.damage_multiplier, 1.0), "测试结束恢复默认倍率")
+	camera.position = Vector3.ZERO
+	player.set_physics_process(true)
 
 ## 换弹 ↔ 一直按住开火（RT1~RT4）
 func _check_reload_race(weapon: Rifle) -> void:

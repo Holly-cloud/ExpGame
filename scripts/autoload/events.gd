@@ -43,3 +43,6 @@ signal spread_changed(spread_deg: float)
 signal reload_started(duration: float)
 ## 换弹结束。
 signal reload_finished()
+
+## 伤害倍率调试开关变化（F3）。enabled = true 表示当前是 ×100。
+signal damage_boost_changed(enabled: bool)

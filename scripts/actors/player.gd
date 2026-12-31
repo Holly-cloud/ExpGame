@@ -163,6 +163,9 @@ func _handle_weapon() -> void:
 		weapon.try_fire()
 	if Input.is_action_just_pressed("reload"):
 		weapon.request_reload()
+	# F3：调试用的百倍伤害开关（暂停 / 结算时本函数不会跑，所以不会误触）
+	if Input.is_action_just_pressed("toggle_damage_boost"):
+		weapon.toggle_damage_boost()
 
 ## 挨一下：amount 掉血，from_position 是伤害来源的世界坐标（不知道就传 Vector3.INF）。
 ## 所有对玩家的伤害都走这里，HUD 才能收到受击方向。

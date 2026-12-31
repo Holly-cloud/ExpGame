@@ -25,6 +25,10 @@ signal ammo_changed(current: int, size: int)
 
 ## 弹匣内剩余子弹。
 var ammo := 0
+## 调试用伤害倍率：1.0 = 正常，100.0 = F3 打开后的百倍伤害。正常数值始终留在 rifle.tres 里。
+var damage_multiplier := 1.0
+## 百倍伤害是否已打开（HUD / 测试用）。
+var damage_boosted := false
 
 @onready var hourglass: Hourglass = $Hourglass
 
@@ -99,6 +103,13 @@ func refill() -> void:
 	hourglass.cancel()
 	Events.spread_changed.emit(current_spread_deg())
 
+## 切换调试用的百倍伤害（F3）：正常 1.0 ↔ 100.0。返回切换后是否处于百倍状态。
+func toggle_damage_boost() -> bool:
+	damage_boosted = not damage_boosted
+	damage_multiplier = 100.0 if damage_boosted else 1.0
+	Events.damage_boost_changed.emit(damage_boosted)
+	return damage_boosted
+
 ## 补弹只在这里做：弹匣填满并广播。
 func _fill_mag() -> void:
 	if stats == null:
@@ -154,7 +165,7 @@ func _shoot() -> void:
 		end_point = hit.position
 		var damage_receiver := hit.collider as DamageReceiver
 		if damage_receiver != null:
-			var damage := stats.damage_at_distance(from.distance_to(hit.position))
+			var damage := stats.damage_at_distance(from.distance_to(hit.position)) * damage_multiplier
 			if damage > 0.0:
 				# 打自己人不掉血，take_damage 会返回 false，准星就不闪命中标记
 				hit_target = damage_receiver.take_damage(damage, owner)
