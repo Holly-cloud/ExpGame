@@ -230,7 +230,7 @@ training_kill={
 3d_physics/layer_2="player"
 3d_physics/layer_3="blue_unit"
 3d_physics/layer_4="red_unit"
-3d_physics/layer_5="hitbox"
+3d_physics/layer_5="damage_receiver"
 3d_physics/layer_6="trigger"
 
 [physics]

@@ -1,5 +1,5 @@
 extends Area3D
-## 受击判定区。射线只查第 5 层（层名 hitbox），命中后由它把伤害转交给同级的 Health。
+## 受击判定区。射线只查第 5 层（层名 damage_receiver），命中后由它把伤害转交给同级的 Health。
 ## 好处：武器代码不关心打的是什么单位；想加"爆头"，多挂一个 DamageReceiver 并调倍率即可。
 
 const Team = preload("res://scripts/components/team.gd")

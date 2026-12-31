@@ -174,7 +174,7 @@ docs/screenshots/             各阶段截图；`48_*.png` 是 4.8 重写实拍�
 2. **HUD 不认识具体脚本类型**：判断准星目标只用节点组和 `has_method()`——
    `towers`（塔）、`crystals`（水晶）、`dummies`（训练靶）、`get_team()`（敌我）、`is_protected()`（水晶护盾）；
    血量直接读目标子节点 `Health` 的 `current` / `max_hp`。想加新可瞄准单位，只要挂 `DamageReceiver` + `Health` 并进对应组。
-3. **射线只查 `world` + `hitbox` 两层**（`hit_mask = 1 | 16`），命中后交给 `DamageReceiver` 组件判断阵营与倍率。
+3. **射线只查 `world` + `damage_receiver` 两层**（`hit_mask = 1 | 16`），命中后交给 `DamageReceiver` 组件判断阵营与倍率。
    好处：武器代码不认识任何单位类型；要加"爆头"，多挂一个 `DamageReceiver` 调倍率即可。
 4. **射线起点是相机中心**（保证"准星指哪打哪"），弹道线起点比相机偏右下 0.6 m，只是为了让线可见。
 5. **HUD 只订阅 `Events`**，不持有玩家/玩法对象引用；删掉 `UI` 节点游戏照常运行。
@@ -186,7 +186,7 @@ docs/screenshots/             各阶段截图；`48_*.png` 是 4.8 重写实拍�
    水晶被摧毁直接判胜负；`GameState.Result` 驱动 HUD 结算遮罩。
 9. **友军免伤写在 `DamageReceiver` 里**：受击区会拿伤害来源的 `get_team()` 和自己的 `team` 比，
    同阵营直接忽略并广播 `friendly_fire_blocked`。所以"自己的塔不能拆"是一条通用规则。
-10. **准星敌我信息是武器顺手打的射线**：`Rifle` 每 0.1 秒沿准星打一条只认 `world + hitbox` 层的射线，
+10. **准星敌我信息是武器顺手打的射线**：`Rifle` 每 0.1 秒沿准星打一条只认 `world + damage_receiver` 层的射线，
     把指着的单位通过 `Events.aim_target_changed` 告诉 HUD。
 11. **物理引擎显式写死为 Jolt Physics**：Godot 4.6 起新工程默认 Jolt，4.8 的 `DEFAULT` 也是它；本工程在 `project.godot` 里
     写死 `3d/physics_engine="Jolt Physics"`，避免换机器/换版本时行为漂移。塔的索敌、射线、CharacterBody3D 移动都按
@@ -261,6 +261,6 @@ godot --headless --path . --export-release "Windows Desktop" build/windows/fps-m
    塔 5000 血 / 150 伤 / 1.2s / 30m；水晶 6000 血。
    技术方案 3.5 节的 18 伤 / 400 RPM 是更早的占位值，未采用。
 3. **复活时间 8 秒**：MVP 设计稿 7.1 / P4 是 8 秒，技术方案早稿写过 5 秒，采用 8 秒。
-4. **碰撞层**：技术方案正文把受击层（层名 `hitbox`）列为第 5 层，但示例代码写的是 `1 | 32`（第 6 层）。
+4. **碰撞层**：技术方案正文把受击层（层名 `damage_receiver`）列为第 5 层，但示例代码写的是 `1 | 32`（第 6 层）。
    本项目统一为**第 5 层（值 16）**，`trigger` 为第 6 层。
 5. 塔的「玩家打塔后被转火」规则（设计稿 P2 第 3 条）没做：现在塔的目标永远按「小兵优先、其次玩家」选，还没有仇恨记忆。

@@ -102,12 +102,12 @@ func _check_startup() -> void:
 	_check(str(ProjectSettings.get_setting("physics/3d/physics_engine")) == "Jolt Physics", "3D 物理引擎显式为 Jolt Physics")
 	_check(int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second")) == 60, "物理帧率 60")
 
-	var expected_layers := ["world", "player", "blue_unit", "red_unit", "hitbox", "trigger"]
+	var expected_layers := ["world", "player", "blue_unit", "red_unit", "damage_receiver", "trigger"]
 	var layers_ok := true
 	for i in expected_layers.size():
 		if str(ProjectSettings.get_setting("layer_names/3d_physics/layer_%d" % (i + 1))) != expected_layers[i]:
 			layers_ok = false
-	_check(layers_ok, "六个碰撞层命名正确（world/player/blue_unit/red_unit/hitbox/trigger）")
+	_check(layers_ok, "六个碰撞层命名正确（world/player/blue_unit/red_unit/damage_receiver/trigger）")
 
 	var actions := ["move_forward", "move_back", "move_left", "move_right", "jump", "fire", "reload", "training_hit", "training_kill"]
 	var actions_ok := true

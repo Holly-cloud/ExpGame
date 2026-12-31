@@ -15,7 +15,7 @@ signal ammo_changed(current: int, size: int)
 
 ## 武器数值资源（resources/weapons/rifle.tres）。检查器里换资源即可换枪。
 @export var stats: WeaponStats
-## 射线检测层：world(1) + 受击层 hitbox(5=16) = 17。
+## 射线检测层：world(1) + 受击层 damage_receiver(5=16) = 17。
 @export_flags_3d_physics var hit_mask: int = 1 | 16
 ## 弹道线的起点相对相机的位置（右手下方一点）。射线本身仍从相机中心发出，
 ## 保证"准星指哪打哪"；弹道线错开一点只是为了看得见。
