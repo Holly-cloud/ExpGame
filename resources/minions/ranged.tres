@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/actors/minion_stats.gd" id="1_ranged"]
+
+[resource]
+script = ExtResource("1_ranged")
+display_name = "远程兵"
+max_hp = 180.0
+damage = 25.0
+attack_interval = 1.25
+attack_range = 14.0
+move_speed = 4.0
+structure_damage_scale = 0.5
+body_height = 1.3

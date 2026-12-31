@@ -14,6 +14,7 @@ const Player = preload("res://scripts/actors/player.gd")
 const DummyTarget = preload("res://scripts/actors/dummy_target.gd")
 const Rifle = preload("res://scripts/combat/rifle.gd")
 const Hourglass = preload("res://scripts/components/hourglass.gd")
+const MinionStats = preload("res://scripts/actors/minion_stats.gd")
 const Hud = preload("res://scripts/ui/hud.gd")
 const HealthBar3D = preload("res://scripts/world/health_bar_3d.gd")
 const WeaponStats = preload("res://scripts/combat/weapon_stats.gd")
@@ -81,6 +82,7 @@ func _run_all() -> void:
 	player.set_process_unhandled_input(true)
 	await _check_damage_and_death(player, hud, weapon)
 	await _check_damage_boost(player, weapon, hud, match_scene)
+	await _check_minion_walk(match_scene)
 	await _check_tower_readability(player, hud, weapon, match_scene)
 	await _check_structures(player, hud, weapon, match_scene)
 	GameState.set_paused(true)
@@ -356,6 +358,41 @@ func _check_hourglass_component() -> void:
 	_check(glass.is_running(), "查询不会把沙漏结算掉")
 	glass.cancel()
 	glass.queue_free()
+
+## 小兵走路：本路中线直行、不偏、到敌方基地门口停下
+func _check_minion_walk(match_scene: Node) -> void:
+	var minion_scene: PackedScene = load("res://scenes/actors/minion.tscn")
+	var melee: MinionStats = load("res://resources/minions/melee.tres")
+	var ranged: MinionStats = load("res://resources/minions/ranged.tres")
+	_check(is_equal_approx(melee.max_hp, 300.0) and is_equal_approx(melee.damage, 20.0), "近战兵数值 300 血 / 20 伤")
+	_check(is_equal_approx(ranged.max_hp, 180.0) and is_equal_approx(ranged.damage, 25.0), "远程兵数值 180 血 / 25 伤")
+	_check(is_equal_approx(melee.move_speed, 4.0) and is_equal_approx(ranged.move_speed, 4.0), "两种小兵移速都是 4.0")
+
+	var minion: Node = minion_scene.instantiate()
+	minion.stats = melee
+	minion.team = Team.BLUE
+	minion.lane_x = 60.0
+	minion.goal_z = 132.0
+	minion.position = Vector3(60.0, 0.9, 17.0)
+	match_scene.add_child(minion)
+	await get_tree().physics_frame
+	_check(minion.is_in_group("units") and minion.is_in_group("minions"), "小兵在 units + minions 组里")
+	_check(minion.get_team() == Team.BLUE and minion.is_alive(), "小兵有 get_team()/is_alive()")
+
+	var start_z: float = minion.global_position.z
+	for i in 60:
+		await get_tree().physics_frame
+	var moved: float = minion.global_position.z - start_z
+	_check(moved > 2.0, "小兵沿本路往敌基地走（约 1 秒走了 %.2fm）" % moved)
+	_check(absf(minion.global_position.x - 60.0) < 1.5, "小兵不偏离本路中线（x=%.2f）" % minion.global_position.x)
+
+	minion.global_position = Vector3(60.0, 0.9, 131.0)
+	for i in 30:
+		await get_tree().physics_frame
+	_check(minion.global_position.z > 131.0 and minion.global_position.z < 132.8,
+		"到敌方基地门口就停下（z=%.2f）" % minion.global_position.z)
+	minion.queue_free()
+	await get_tree().physics_frame
 
 ## F3 百倍伤害调试开关：输入绑定、倍率切换、资源数值不变、HUD 提示、暂停不触发
 func _check_damage_boost(player: Player, weapon: Rifle, hud: Hud, match_scene: Node) -> void:

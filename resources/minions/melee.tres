@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/actors/minion_stats.gd" id="1_melee"]
+
+[resource]
+script = ExtResource("1_melee")
+display_name = "近战兵"
+max_hp = 300.0
+damage = 20.0
+attack_interval = 1.0
+attack_range = 2.0
+move_speed = 4.0
+structure_damage_scale = 0.5
+body_height = 1.6
