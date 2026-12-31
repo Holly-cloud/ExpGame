@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world/tower.gd" id="1_8t1ed"]
-[ext_resource type="Script" path="res://scripts/components/hitbox.gd" id="2_vd2cp"]
+[ext_resource type="Script" path="res://scripts/components/damage_receiver.gd" id="2_vd2cp"]
 [ext_resource type="Script" path="res://scripts/components/health.gd" id="3_i0n2n"]
 [ext_resource type="Script" path="res://scripts/components/target_picker.gd" id="4_cvea2"]
 [ext_resource type="Script" path="res://scripts/world/health_bar_3d.gd" id="5_t6f2h"]
@@ -61,12 +61,12 @@ mesh = SubResource("BoxMesh_mkd3j")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
 shape = SubResource("BoxShape3D_632h4")
 
-[node name="Hitbox" type="Area3D" parent="." unique_id=618626327]
+[node name="DamageReceiver" type="Area3D" parent="." unique_id=618626327]
 collision_layer = 16
 collision_mask = 0
 script = ExtResource("2_vd2cp")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Hitbox" unique_id=924008084]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DamageReceiver" unique_id=924008084]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0)
 shape = SubResource("BoxShape3D_1os32")
 

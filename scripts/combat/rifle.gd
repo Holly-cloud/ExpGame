@@ -1,11 +1,11 @@
 extends Node3D
 ## 瞬时射线武器（hitscan）。挂在 Camera3D 下面使用。
 ## 关键点：射线起点用相机而不是枪口，保证"准星指哪打哪"。
-## 只查 world + hitbox 两层，命中后由 Hitbox 自己处理伤害与阵营，本脚本不认识任何单位类型。
+## 只查 world + damage_receiver 两层，命中后由 DamageReceiver 自己处理伤害与阵营，本脚本不认识任何单位类型。
 ## 手感：连射越打越散，停火自动收回（扩散值只存在这里，HUD 通过 Events 收播）。
 ## 换弹计时交给子节点沙漏（Hourglass）：这里只决定"什么时候开始换弹、换完了补弹"。
 
-const Hitbox = preload("res://scripts/components/hitbox.gd")
+const DamageReceiver = preload("res://scripts/components/damage_receiver.gd")
 const WeaponStats = preload("res://scripts/combat/weapon_stats.gd")
 const Hourglass = preload("res://scripts/components/hourglass.gd")
 
@@ -15,7 +15,7 @@ signal ammo_changed(current: int, size: int)
 
 ## 武器数值资源（resources/weapons/rifle.tres）。检查器里换资源即可换枪。
 @export var stats: WeaponStats
-## 射线检测层：world(1) + hitbox(5=16) = 17。
+## 射线检测层：world(1) + 受击层 hitbox(5=16) = 17。
 @export_flags_3d_physics var hit_mask: int = 1 | 16
 ## 弹道线的起点相对相机的位置（右手下方一点）。射线本身仍从相机中心发出，
 ## 保证"准星指哪打哪"；弹道线错开一点只是为了看得见。
@@ -131,19 +131,19 @@ func _probe_aim() -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var target: Node = null
 	if not hit.is_empty():
-		var hitbox := hit.collider as Hitbox
-		if hitbox != null:
-			target = hitbox.get_parent()
+		var damage_receiver := hit.collider as DamageReceiver
+		if damage_receiver != null:
+			target = damage_receiver.get_parent()
 	Events.aim_target_changed.emit(target)
 
-## 真正开一枪：从相机射一条射线，命中 Hitbox 就造成伤害，无论如何画一条弹道线。
+## 真正开一枪：从相机射一条射线，命中 DamageReceiver 就造成伤害，无论如何画一条弹道线。
 func _shoot() -> void:
 	var from := _camera.global_position
 	var dir := _spread_direction(-_camera.global_basis.z)
 	var to := from + dir * stats.half_damage_range
 
 	var query := PhysicsRayQueryParameters3D.create(from, to, hit_mask)
-	query.collide_with_areas = true          # Hitbox 是 Area3D，必须打开
+	query.collide_with_areas = true          # DamageReceiver 是 Area3D，必须打开
 	query.collide_with_bodies = true         # 墙 / 地面在 body 上
 	query.exclude = _exclude_rids()
 
@@ -152,12 +152,12 @@ func _shoot() -> void:
 	var hit_target := false
 	if not hit.is_empty():
 		end_point = hit.position
-		var hitbox := hit.collider as Hitbox
-		if hitbox != null:
+		var damage_receiver := hit.collider as DamageReceiver
+		if damage_receiver != null:
 			var damage := stats.damage_at_distance(from.distance_to(hit.position))
 			if damage > 0.0:
 				# 打自己人不掉血，take_damage 会返回 false，准星就不闪命中标记
-				hit_target = hitbox.take_damage(damage, owner)
+				hit_target = damage_receiver.take_damage(damage, owner)
 
 	# 打完之后再加扩散（第一发永远按基础散布走，符合"首发精准"的直觉）
 	_bloom = minf(_bloom + stats.bloom_per_shot, stats.max_bloom_deg)

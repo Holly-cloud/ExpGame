@@ -5,11 +5,11 @@ extends StaticBody3D
 
 const Team = preload("res://scripts/components/team.gd")
 const Health = preload("res://scripts/components/health.gd")
-const Hitbox = preload("res://scripts/components/hitbox.gd")
+const DamageReceiver = preload("res://scripts/components/damage_receiver.gd")
 const TargetPicker = preload("res://scripts/components/target_picker.gd")
 const HealthBar3D = preload("res://scripts/world/health_bar_3d.gd")
 
-const HITBOX_LAYER := 16
+const DAMAGE_RECEIVER_LAYER := 16
 ## 阵营色：整座塔（基座 / 塔身 / 塔顶 / 地面底座）都染成这一色，塔顶和底座还带自发光，
 ## 远远一看就知道是哪边的塔。
 const BLUE_COLOR := Color(0.24, 0.5, 1.0)
@@ -27,7 +27,7 @@ const RED_COLOR := Color(1.0, 0.28, 0.22)
 @export var attack_range := 30.0
 
 @onready var health: Health = $Health
-@onready var hitbox: Hitbox = $Hitbox
+@onready var damage_receiver: DamageReceiver = $DamageReceiver
 @onready var selector: TargetPicker = $TargetPicker
 @onready var bar: HealthBar3D = $HealthBar
 @onready var base_part: MeshInstance3D = $Base
@@ -40,7 +40,7 @@ var _next_shot := 0.0
 
 func _ready() -> void:
 	add_to_group("towers")
-	hitbox.team = team
+	damage_receiver.team = team
 	selector.aggro_range = attack_range
 	_tint(BLUE_COLOR if team == Team.BLUE else RED_COLOR)
 	health.changed.connect(_on_health_changed)
@@ -77,7 +77,7 @@ func _on_health_changed(current: float, maximum: float) -> void:
 func _on_died(_source: Node) -> void:
 	_destroyed = true
 	bar.visible = false
-	hitbox.set_deferred("collision_layer", 0)
+	damage_receiver.set_deferred("collision_layer", 0)
 	# 残骸：变暗一点，仍然挡路
 	_tint(Color(0.22, 0.22, 0.24))
 	Events.unit_died.emit(self, team)

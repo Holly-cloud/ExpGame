@@ -3,10 +3,10 @@ extends StaticBody3D
 ## 受击闪白 + 击毁后 2 秒自动复位，方便连续测试。
 
 const Health = preload("res://scripts/components/health.gd")
-const Hitbox = preload("res://scripts/components/hitbox.gd")
+const DamageReceiver = preload("res://scripts/components/damage_receiver.gd")
 
-## hitbox 所在的物理层（第 5 层 = 值 16），死亡时摘掉，复位时放回。
-const HITBOX_LAYER := 16
+## damage_receiver 所在的物理层（第 5 层 = 值 16），死亡时摘掉，复位时放回。
+const DAMAGE_RECEIVER_LAYER := 16
 
 ## 被击毁后多久复位（秒）。
 @export var respawn_delay := 2.0
@@ -14,7 +14,7 @@ const HITBOX_LAYER := 16
 @export var flash_time := 0.12
 
 @onready var health: Health = $Health
-@onready var hitbox: Hitbox = $Hitbox
+@onready var damage_receiver: DamageReceiver = $DamageReceiver
 @onready var mesh: MeshInstance3D = $MeshInstance3D
 
 var _material: StandardMaterial3D
@@ -38,7 +38,7 @@ func _on_health_changed(_current: float, _maximum: float) -> void:
 	_flash()
 
 func _on_died(_source: Node) -> void:
-	Events.unit_died.emit(self, hitbox.team)
+	Events.unit_died.emit(self, damage_receiver.team)
 	_set_active(false)
 	await get_tree().create_timer(respawn_delay).timeout
 	health.reset()
@@ -58,4 +58,4 @@ func _flash() -> void:
 ## 死亡 = 隐藏模型 + 从射线检测层摘掉（不删节点，2 秒后再放回来）。
 func _set_active(active: bool) -> void:
 	mesh.visible = active
-	hitbox.set_deferred("collision_layer", HITBOX_LAYER if active else 0)
+	damage_receiver.set_deferred("collision_layer", DAMAGE_RECEIVER_LAYER if active else 0)

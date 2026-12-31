@@ -7,7 +7,7 @@ extends Node
 
 const Team = preload("res://scripts/components/team.gd")
 const Health = preload("res://scripts/components/health.gd")
-const Hitbox = preload("res://scripts/components/hitbox.gd")
+const DamageReceiver = preload("res://scripts/components/damage_receiver.gd")
 const Tower = preload("res://scripts/world/tower.gd")
 const Crystal = preload("res://scripts/world/crystal.gd")
 const Player = preload("res://scripts/actors/player.gd")
@@ -51,7 +51,7 @@ func _run_all() -> void:
 	var hud: Hud = match_scene.get_node("UI/HUD")
 	var target: DummyTarget = match_scene.get_node("Targets/TargetA")
 	var target_health: Health = target.get_node("Health")
-	var target_hitbox: Hitbox = target.get_node("Hitbox")
+	var target_damage_receiver: DamageReceiver = target.get_node("DamageReceiver")
 
 	_check(match_scene.get_node("Map").get_child_count() > 16, "灰盒地图生成了地面/墙体")
 	_check(player.is_on_floor() and absf(player.global_position.y) < 0.05, "玩家出生后站在地面（脚底 y=%.3f）" % player.global_position.y)
@@ -69,7 +69,7 @@ func _run_all() -> void:
 	player.set_physics_process(false)
 	player.set_process_unhandled_input(false)
 
-	await _check_shooting(camera, weapon, target, target_health, target_hitbox)
+	await _check_shooting(camera, weapon, target, target_health, target_damage_receiver)
 	await _check_reload(weapon, hud)
 	await _check_spread(weapon)
 	await _check_reload_race(weapon)
@@ -126,7 +126,7 @@ func _check_assets_load() -> void:
 		"res://scripts/autoload/game_state.gd",
 		"res://scripts/components/team.gd",
 		"res://scripts/components/health.gd",
-		"res://scripts/components/hitbox.gd",
+		"res://scripts/components/damage_receiver.gd",
 		"res://scripts/components/target_picker.gd",
 		"res://scripts/combat/weapon_stats.gd",
 		"res://scripts/combat/rifle.gd",
@@ -236,7 +236,7 @@ func _check_recoil(player: Player, head: Node3D, weapon: Rifle, camera: Camera3D
 
 ## 射击：命中判定 / 伤害 / 击毁 / 复位 / 打墙
 func _check_shooting(camera: Camera3D, weapon: Rifle, target: DummyTarget,
-		target_health: Health, target_hitbox: Hitbox) -> void:
+		target_health: Health, target_damage_receiver: DamageReceiver) -> void:
 	camera.global_position = Vector3(48, 1.6, 20.5)
 	camera.look_at(Vector3(48, 1.2, 30), Vector3.UP)
 	var ammo_before := weapon.ammo
@@ -256,11 +256,11 @@ func _check_shooting(camera: Camera3D, weapon: Rifle, target: DummyTarget,
 	_check(not target_health.is_alive(), "靶子血量归零")
 
 	await get_tree().physics_frame
-	_check(target_hitbox.collision_layer == 0, "被击毁的靶子已从射线检测层摘掉")
+	_check(target_damage_receiver.collision_layer == 0, "被击毁的靶子已从射线检测层摘掉")
 
 	await get_tree().create_timer(2.3).timeout
 	_check(target_health.current == target_health.max_hp, "靶子 %0.0f 秒后满血复位" % target.respawn_delay)
-	_check(target_hitbox.collision_layer == 16, "复位的靶子重新回到射线检测层")
+	_check(target_damage_receiver.collision_layer == 16, "复位的靶子重新回到射线检测层")
 
 	var damage_events := [0]
 	var hit_flags := []
@@ -637,7 +637,7 @@ func _check_structures(player: Player, hud: Hud, weapon: Rifle, match_scene: Nod
 	_check(not red_mid_t1.is_alive(), "玩家可以把塔打掉")
 	_check(not bar.visible, "塔被摧毁后血条消失")
 	await get_tree().physics_frame
-	_check(red_mid_t1.get_node("Hitbox").collision_layer == 0, "被摧毁的塔摘掉受击层（留残骸不复活）")
+	_check(red_mid_t1.get_node("DamageReceiver").collision_layer == 0, "被摧毁的塔摘掉受击层（留残骸不复活）")
 	health.reset()
 	await get_tree().create_timer(1.6).timeout
 	_check(is_equal_approx(health.current, 1000.0), "被摧毁的塔不再开火（HP %.0f）" % health.current)

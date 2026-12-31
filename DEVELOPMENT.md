@@ -109,7 +109,7 @@ scenes/world/tower.tscn       防御塔：塔基/塔身/受击区/血量/索敌�
 scenes/world/crystal.tscn     基地水晶：核心/受击区/血量/血条
 scenes/map/map_graybox.tscn   地图壳（几何由脚本生成，见 scripts/world/map.gd）
 scenes/actors/player.tscn     玩家：CharacterBody3D + Head + Camera3D + Rifle + Health
-scenes/actors/dummy_target.tscn  靶子：StaticBody3D + Mesh + Health + Hitbox
+scenes/actors/dummy_target.tscn  靶子：StaticBody3D + Mesh + Health + DamageReceiver
 scenes/combat/rifle.tscn      武器节点（挂在相机下）
 scenes/ui/hud.tscn            HUD：准星、血量、弹药、提示、暂停面板
 scripts/**/*.gd               17 个 GDScript 源文件（清单见下）
@@ -118,7 +118,7 @@ scripts/autoload/events.gd    全局信号总线（HUD 与玩法唯一的连接�
 scripts/autoload/game_state.gd 比赛状态 / 计时 / 暂停 / 重开
 scripts/components/team.gd          阵营常量（preload 引用，无 class_name）
 scripts/components/health.gd        可挂载血量组件
-scripts/components/hitbox.gd        受击判定区（阵营免伤、伤害倍率在这里）
+scripts/components/damage_receiver.gd        受击判定区（阵营免伤、伤害倍率在这里）
 scripts/components/target_picker.gd 索敌组件：5Hz 刷新、阵营过滤、小兵优先、视线判定
 scripts/components/hourglass.gd     沙漏组件：只管一段固定时长的等待（换弹计时用它）
 scripts/combat/weapon_stats.gd  武器数值 Resource（含连射扩散）
@@ -173,9 +173,9 @@ docs/screenshots/             各阶段截图；`48_*.png` 是 4.8 重写实拍�
    这样第一次打开工程、全局类缓存还没生成时也不会出现 `Identifier "Team" not declared` 之类的解析错误。
 2. **HUD 不认识具体脚本类型**：判断准星目标只用节点组和 `has_method()`——
    `towers`（塔）、`crystals`（水晶）、`dummies`（训练靶）、`get_team()`（敌我）、`is_protected()`（水晶护盾）；
-   血量直接读目标子节点 `Health` 的 `current` / `max_hp`。想加新可瞄准单位，只要挂 `Hitbox` + `Health` 并进对应组。
-3. **射线只查 `world` + `hitbox` 两层**（`hit_mask = 1 | 16`），命中后交给 `Hitbox` 判断阵营与倍率。
-   好处：武器代码不认识任何单位类型；要加"爆头"，多挂一个 `Hitbox` 调倍率即可。
+   血量直接读目标子节点 `Health` 的 `current` / `max_hp`。想加新可瞄准单位，只要挂 `DamageReceiver` + `Health` 并进对应组。
+3. **射线只查 `world` + `hitbox` 两层**（`hit_mask = 1 | 16`），命中后交给 `DamageReceiver` 组件判断阵营与倍率。
+   好处：武器代码不认识任何单位类型；要加"爆头"，多挂一个 `DamageReceiver` 调倍率即可。
 4. **射线起点是相机中心**（保证"准星指哪打哪"），弹道线起点比相机偏右下 0.6 m，只是为了让线可见。
 5. **HUD 只订阅 `Events`**，不持有玩家/玩法对象引用；删掉 `UI` 节点游戏照常运行。
 6. **地图是数据表生成的**：`map.gd` 里 `BLOCKED_X`（侧翼）与 `BLOCKED_Z`（基地/横廊之外）
@@ -184,7 +184,7 @@ docs/screenshots/             各阶段截图；`48_*.png` 是 4.8 重写实拍�
    想被优先锁定就再加 `add_to_group("minions")`。塔本身不认识任何具体单位类型。
 8. **胜负只认结构死亡**：塔/水晶的死亡都走 `Health.died` → `GameState`，塔被摧毁会重算「某路是否打通」，
    水晶被摧毁直接判胜负；`GameState.Result` 驱动 HUD 结算遮罩。
-9. **友军免伤写在 `Hitbox` 里**：受击区会拿伤害来源的 `get_team()` 和自己的 `team` 比，
+9. **友军免伤写在 `DamageReceiver` 里**：受击区会拿伤害来源的 `get_team()` 和自己的 `team` 比，
    同阵营直接忽略并广播 `friendly_fire_blocked`。所以"自己的塔不能拆"是一条通用规则。
 10. **准星敌我信息是武器顺手打的射线**：`Rifle` 每 0.1 秒沿准星打一条只认 `world + hitbox` 层的射线，
     把指着的单位通过 `Events.aim_target_changed` 告诉 HUD。
@@ -240,8 +240,8 @@ godot --headless --path . --export-release "Windows Desktop" build/windows/fps-m
 
 ## 9.1 打塔没伤害修复（基线 17b0895，已包含在本次重写里）
 
-基线复现的四个原因：我方塔没有免伤（`Hitbox` 不看阵营）；中路 4 个训练靶挡住弹道；没有可读反馈（塔血条太小、无阵营提示）；
-出生点正前方 4.5m 就是自家水晶受击区。修法：`Hitbox` 先比阵营、同阵营免伤并广播 `friendly_fire_blocked`；
+基线复现的四个原因：我方塔没有免伤（`DamageReceiver` 不看阵营）；中路 4 个训练靶挡住弹道；没有可读反馈（塔血条太小、无阵营提示）；
+出生点正前方 4.5m 就是自家水晶受击区。修法：`DamageReceiver` 先比阵营、同阵营免伤并广播 `friendly_fire_blocked`；
 训练靶挪进内环横廊；塔整座染阵营色并带自发光，准星指塔显示 `FRIENDLY/ENEMY TOWER` + 血量；冒烟测试补到 91 项（4.8 重写时再加 14 项启动检查 → 105 项）。
 
 ## 9.2 4.8 重写要点
@@ -261,6 +261,6 @@ godot --headless --path . --export-release "Windows Desktop" build/windows/fps-m
    塔 5000 血 / 150 伤 / 1.2s / 30m；水晶 6000 血。
    技术方案 3.5 节的 18 伤 / 400 RPM 是更早的占位值，未采用。
 3. **复活时间 8 秒**：MVP 设计稿 7.1 / P4 是 8 秒，技术方案早稿写过 5 秒，采用 8 秒。
-4. **碰撞层**：技术方案正文把 `hitbox` 列为第 5 层，但示例代码写的是 `1 | 32`（第 6 层）。
+4. **碰撞层**：技术方案正文把受击层（层名 `hitbox`）列为第 5 层，但示例代码写的是 `1 | 32`（第 6 层）。
    本项目统一为**第 5 层（值 16）**，`trigger` 为第 6 层。
 5. 塔的「玩家打塔后被转火」规则（设计稿 P2 第 3 条）没做：现在塔的目标永远按「小兵优先、其次玩家」选，还没有仇恨记忆。

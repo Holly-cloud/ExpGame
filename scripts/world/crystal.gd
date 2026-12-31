@@ -4,7 +4,7 @@ extends StaticBody3D
 
 const Team = preload("res://scripts/components/team.gd")
 const Health = preload("res://scripts/components/health.gd")
-const Hitbox = preload("res://scripts/components/hitbox.gd")
+const DamageReceiver = preload("res://scripts/components/damage_receiver.gd")
 const HealthBar3D = preload("res://scripts/world/health_bar_3d.gd")
 
 const BLUE_COLOR := Color(0.35, 0.65, 1.0)
@@ -14,7 +14,7 @@ const RED_COLOR := Color(1.0, 0.42, 0.38)
 @export var team: int = Team.BLUE
 
 @onready var health: Health = $Health
-@onready var hitbox: Hitbox = $Hitbox
+@onready var damage_receiver: DamageReceiver = $DamageReceiver
 @onready var bar: HealthBar3D = $HealthBar
 @onready var core: MeshInstance3D = $Core
 
@@ -23,7 +23,7 @@ var _protected := true
 
 func _ready() -> void:
 	add_to_group("crystals")
-	hitbox.team = team
+	damage_receiver.team = team
 	health.changed.connect(_on_health_changed)
 	health.died.connect(_on_died)
 	bar.set_ratio(1.0)
@@ -58,7 +58,7 @@ func _on_health_changed(current: float, maximum: float) -> void:
 func _on_died(_source: Node) -> void:
 	_destroyed = true
 	bar.visible = false
-	hitbox.set_deferred("collision_layer", 0)
+	damage_receiver.set_deferred("collision_layer", 0)
 	core.visible = false
 	Events.unit_died.emit(self, team)
 	GameState.notify_crystal_destroyed(self)

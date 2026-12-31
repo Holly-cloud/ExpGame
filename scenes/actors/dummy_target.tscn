@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/actors/dummy_target.gd" id="1_a8rbw"]
-[ext_resource type="Script" path="res://scripts/components/hitbox.gd" id="2_8n1n2"]
+[ext_resource type="Script" path="res://scripts/components/damage_receiver.gd" id="2_8n1n2"]
 [ext_resource type="Script" path="res://scripts/components/health.gd" id="3_oseb1"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w64xp"]
@@ -34,12 +34,12 @@ mesh = SubResource("CapsuleMesh_nl2hx")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_ft8o4")
 
-[node name="Hitbox" type="Area3D" parent="." unique_id=602518911]
+[node name="DamageReceiver" type="Area3D" parent="." unique_id=602518911]
 collision_layer = 16
 collision_mask = 0
 script = ExtResource("2_8n1n2")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Hitbox" unique_id=208670900]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DamageReceiver" unique_id=208670900]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("CapsuleShape3D_6s33o")
 

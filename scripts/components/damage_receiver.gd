@@ -1,6 +1,6 @@
 extends Area3D
-## 受击判定区。射线只查 hitbox 层，命中后由它把伤害转交给同级的 Health。
-## 好处：武器代码不关心打的是什么单位；想加"爆头"，多挂一个 Hitbox 并调倍率即可。
+## 受击判定区。射线只查第 5 层（层名 hitbox），命中后由它把伤害转交给同级的 Health。
+## 好处：武器代码不关心打的是什么单位；想加"爆头"，多挂一个 DamageReceiver 并调倍率即可。
 
 const Team = preload("res://scripts/components/team.gd")
 const Health = preload("res://scripts/components/health.gd")
@@ -17,7 +17,7 @@ var _health: Health
 func _ready() -> void:
 	_health = get_node_or_null(health_path) as Health
 	if _health == null:
-		push_warning("%s 的 Hitbox 找不到 Health 节点：%s" % [name, health_path])
+		push_warning("%s 的 DamageReceiver 找不到 Health 节点：%s" % [name, health_path])
 
 ## 由武器 / 小兵调用：amount 是原始伤害，这里乘上倍率再交给 Health。
 ## 返回 true = 真的造成了伤害（HUD 的命中标记用它）。
