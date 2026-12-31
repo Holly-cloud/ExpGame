@@ -37,9 +37,9 @@ var _bloom := 0.0
 func _ready() -> void:
 	_camera = get_parent() as Camera3D
 	if _camera == null:
-		push_error("HitscanWeapon 必须挂在 Camera3D 下（射线起点用相机位置）")
+		push_error("Rifle 必须挂在 Camera3D 下（射线起点用相机位置）")
 	if stats == null:
-		push_error("HitscanWeapon 没有配置 WeaponStats")
+		push_error("Rifle 没有配置 WeaponStats")
 		return
 	# 换弹：沙漏计时，这里只接信号。finished 里先补弹再广播，HUD 才不会看到"换完了弹匣还空"。
 	hourglass.duration = stats.reload_time

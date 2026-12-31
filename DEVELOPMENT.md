@@ -122,7 +122,7 @@ scripts/components/hitbox.gd        受击判定区（阵营免伤、伤害倍�
 scripts/components/target_picker.gd 索敌组件：5Hz 刷新、阵营过滤、小兵优先、视线判定
 scripts/components/hourglass.gd     沙漏组件：只管一段固定时长的等待（换弹计时用它）
 scripts/combat/weapon_stats.gd  武器数值 Resource（含连射扩散）
-scripts/combat/hitscan_weapon.gd 瞬时射线武器（射速、弹药、换弹、散布、连射扩散、准星探测）
+scripts/combat/rifle.gd 瞬时射线武器（射速、弹药、换弹、散布、连射扩散、准星探测）
 scripts/combat/tracer.gd      弹道线可视化（零资产）
 scripts/actors/player_controller.gd 第一人称移动 / 跳跃 / 视角 / 开火 / 后坐力 / 受击 / 死亡复活
 scripts/actors/dummy_target.gd 靶子：闪白、击毁、复位（加入 `dummies` 组供 HUD 识别）
@@ -156,7 +156,7 @@ docs/screenshots/             各阶段截图；`48_*.png` 是 4.8 重写实拍�
 | 地图尺寸、三条路位置、横廊与墙体 | `scripts/world/graybox_map.gd` 顶部的常量（纯数据，改数字即可） |
 | 塔的位置 / 属于哪一路 / 属于哪方 | `scenes/match/match.tscn` 的 `Structures` 节点：每座塔的 `position`、`lane`、`team` |
 | 塔的阵营色（蓝/红） | `scripts/world/tower.gd` 顶部的 `BLUE_COLOR` / `RED_COLOR`（整座塔染色，塔顶和底座自发光） |
-| 准星敌我提示的刷新频率 / 文案 | `scripts/combat/hitscan_weapon.gd` 的 `aim_probe_interval`（默认 0.1s）；文字在 `scripts/ui/hud.gd` 的 `_describe_target()` |
+| 准星敌我提示的刷新频率 / 文案 | `scripts/combat/rifle.gd` 的 `aim_probe_interval`（默认 0.1s）；文字在 `scripts/ui/hud.gd` 的 `_describe_target()` |
 | 水晶位置 | 同上 `Crystal_Blue` / `Crystal_Red` |
 | 塔血量 | `scenes/world/tower.tscn` → `Health.max_hp`（5000） |
 | 塔伤害 / 攻击间隔 / 射程 | 塔节点的 `attack_damage`（150）/ `attack_interval`（1.2s）/ `attack_range`（30m） |
@@ -186,7 +186,7 @@ docs/screenshots/             各阶段截图；`48_*.png` 是 4.8 重写实拍�
    水晶被摧毁直接判胜负；`GameState.Result` 驱动 HUD 结算遮罩。
 9. **友军免伤写在 `Hitbox` 里**：受击区会拿伤害来源的 `get_team()` 和自己的 `team` 比，
    同阵营直接忽略并广播 `friendly_fire_blocked`。所以"自己的塔不能拆"是一条通用规则。
-10. **准星敌我信息是武器顺手打的射线**：`HitscanWeapon` 每 0.1 秒沿准星打一条只认 `world + hitbox` 层的射线，
+10. **准星敌我信息是武器顺手打的射线**：`Rifle` 每 0.1 秒沿准星打一条只认 `world + hitbox` 层的射线，
     把指着的单位通过 `Events.aim_target_changed` 告诉 HUD。
 11. **物理引擎显式写死为 Jolt Physics**：Godot 4.6 起新工程默认 Jolt，4.8 的 `DEFAULT` 也是它；本工程在 `project.godot` 里
     写死 `3d/physics_engine="Jolt Physics"`，避免换机器/换版本时行为漂移。塔的索敌、射线、CharacterBody3D 移动都按

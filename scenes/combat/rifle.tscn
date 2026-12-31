@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/combat/hitscan_weapon.gd" id="1_8qjk3"]
+[ext_resource type="Script" path="res://scripts/combat/rifle.gd" id="1_8qjk3"]
 [ext_resource type="Resource" path="res://resources/weapons/rifle.tres" id="2_mtqti"]
 [ext_resource type="Script" path="res://scripts/components/hourglass.gd" id="3_hourglass"]
 

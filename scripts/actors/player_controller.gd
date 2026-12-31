@@ -5,7 +5,7 @@ extends CharacterBody3D
 
 const Team = preload("res://scripts/components/team.gd")
 const Health = preload("res://scripts/components/health.gd")
-const HitscanWeapon = preload("res://scripts/combat/hitscan_weapon.gd")
+const Rifle = preload("res://scripts/combat/rifle.gd")
 
 @export_group("移动")
 ## 移动速度（米/秒）。设计稿 6.0，略快于 CS 以便游走三路。
@@ -48,7 +48,7 @@ const HitscanWeapon = preload("res://scripts/combat/hitscan_weapon.gd")
 @export var training_hit_damage := 200.0
 
 @onready var head: Node3D = $Head
-@onready var weapon: HitscanWeapon = $Head/Camera3D/Rifle
+@onready var weapon: Rifle = $Head/Camera3D/Rifle
 @onready var health: Health = $Health
 
 ## 玩家自己的水平朝向 / 俯仰输入，与后坐力分开存，后坐力才能自动回正。

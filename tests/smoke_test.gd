@@ -12,7 +12,7 @@ const Tower = preload("res://scripts/world/tower.gd")
 const Crystal = preload("res://scripts/world/crystal.gd")
 const PlayerController = preload("res://scripts/actors/player_controller.gd")
 const DummyTarget = preload("res://scripts/actors/dummy_target.gd")
-const HitscanWeapon = preload("res://scripts/combat/hitscan_weapon.gd")
+const Rifle = preload("res://scripts/combat/rifle.gd")
 const Hourglass = preload("res://scripts/components/hourglass.gd")
 const Hud = preload("res://scripts/ui/hud.gd")
 const HealthBar3D = preload("res://scripts/world/health_bar_3d.gd")
@@ -47,7 +47,7 @@ func _run_all() -> void:
 	var player: PlayerController = match_scene.get_node("Player")
 	var camera: Camera3D = player.get_node("Head/Camera3D")
 	var head: Node3D = player.get_node("Head")
-	var weapon: HitscanWeapon = player.get_node("Head/Camera3D/Rifle")
+	var weapon: Rifle = player.get_node("Head/Camera3D/Rifle")
 	var hud: Hud = match_scene.get_node("UI/HUD")
 	var target: DummyTarget = match_scene.get_node("Targets/TargetA")
 	var target_health: Health = target.get_node("Health")
@@ -129,7 +129,7 @@ func _check_assets_load() -> void:
 		"res://scripts/components/hitbox.gd",
 		"res://scripts/components/target_picker.gd",
 		"res://scripts/combat/weapon_stats.gd",
-		"res://scripts/combat/hitscan_weapon.gd",
+		"res://scripts/combat/rifle.gd",
 		"res://scripts/combat/tracer.gd",
 		"res://scripts/actors/player_controller.gd",
 		"res://scripts/actors/dummy_target.gd",
@@ -220,7 +220,7 @@ func _check_jump(player: PlayerController, head: Node3D) -> void:
 	_check(is_equal_approx(head.rotation.x, 0.0) or absf(head.rotation.x) < 0.01, "跳完俯仰角没被带偏（%.3f rad）" % head.rotation.x)
 
 ## 后坐力：开枪抬视角，停火自动回正
-func _check_recoil(player: PlayerController, head: Node3D, weapon: HitscanWeapon, camera: Camera3D) -> void:
+func _check_recoil(player: PlayerController, head: Node3D, weapon: Rifle, camera: Camera3D) -> void:
 	player.recoil_pitch_deg = 1.0
 	player.recoil_yaw_deg = 0.0
 	# 朝天上打，别把靶子算进后面的命中测试
@@ -235,7 +235,7 @@ func _check_recoil(player: PlayerController, head: Node3D, weapon: HitscanWeapon
 	_check(left < deg_to_rad(0.1), "停火后视角自动回正（残余 %.3f 度）" % rad_to_deg(left))
 
 ## 射击：命中判定 / 伤害 / 击毁 / 复位 / 打墙
-func _check_shooting(camera: Camera3D, weapon: HitscanWeapon, target: DummyTarget,
+func _check_shooting(camera: Camera3D, weapon: Rifle, target: DummyTarget,
 		target_health: Health, target_hitbox: Hitbox) -> void:
 	camera.global_position = Vector3(48, 1.6, 20.5)
 	camera.look_at(Vector3(48, 1.2, 30), Vector3.UP)
@@ -294,7 +294,7 @@ func _check_shooting(camera: Camera3D, weapon: HitscanWeapon, target: DummyTarge
 	_check(is_equal_approx(stats.damage_at_distance(70.0), 0.0), "70m 外无伤害")
 
 ## 换弹：HUD 能看到进度，结束后补满并收起提示
-func _check_reload(weapon: HitscanWeapon, hud: Hud) -> void:
+func _check_reload(weapon: Rifle, hud: Hud) -> void:
 	var ammo_check := weapon.ammo
 	weapon.request_reload()
 	_check(weapon.hourglass.is_running(), "换弹开始")
@@ -356,7 +356,7 @@ func _check_hourglass_component() -> void:
 	glass.queue_free()
 
 ## 换弹 ↔ 一直按住开火（RT1~RT4）
-func _check_reload_race(weapon: HitscanWeapon) -> void:
+func _check_reload_race(weapon: Rifle) -> void:
 	var glass = weapon.hourglass
 	var started := [0]
 	var finished := [0]
@@ -438,7 +438,7 @@ func _check_reload_race(weapon: HitscanWeapon) -> void:
 
 
 ## 连射扩散：越打越散，停火自己收回
-func _check_spread(weapon: HitscanWeapon) -> void:
+func _check_spread(weapon: Rifle) -> void:
 	var base := weapon.stats.spread_deg
 	_check(is_equal_approx(weapon.current_spread_deg(), base), "首发按基础散布走（%.2f 度）" % weapon.current_spread_deg())
 	for i in 4:
@@ -450,7 +450,7 @@ func _check_spread(weapon: HitscanWeapon) -> void:
 	_check(absf(recovered - base) < 0.05, "停火 1.2 秒扩散收回（%.2f 度）" % recovered)
 
 ## 受击 / 低血量 / 死亡 / 复活
-func _check_damage_and_death(player: PlayerController, hud: Hud, weapon: HitscanWeapon) -> void:
+func _check_damage_and_death(player: PlayerController, hud: Hud, weapon: Rifle) -> void:
 	var damage_log := []
 	var on_damaged := func(amount: float, dir: Vector3) -> void:
 		damage_log.append([amount, dir])
@@ -503,7 +503,7 @@ func _check_damage_and_death(player: PlayerController, hud: Hud, weapon: Hitscan
 	Events.player_died.disconnect(on_died)
 
 ## 阶段 2 修复：打塔没伤害 / 分不清两边塔的阵营
-func _check_tower_readability(player: PlayerController, hud: Hud, weapon: HitscanWeapon, match_scene: Node) -> void:
+func _check_tower_readability(player: PlayerController, hud: Hud, weapon: Rifle, match_scene: Node) -> void:
 	var structures: Node3D = match_scene.get_node("Structures")
 	# 用上路的塔做检查，不碰阶段 2 后期要按血量断言的塔
 	var red_tower: Tower = structures.get_node("Tower_Red_Top_T1")
@@ -574,7 +574,7 @@ func _check_tower_readability(player: PlayerController, hud: Hud, weapon: Hitsca
 	camera.rotation = Vector3.ZERO
 
 ## 阶段 2：三路塔 / 水晶 / 解锁 / 胜负
-func _check_structures(player: PlayerController, hud: Hud, weapon: HitscanWeapon, match_scene: Node) -> void:
+func _check_structures(player: PlayerController, hud: Hud, weapon: Rifle, match_scene: Node) -> void:
 	var structures: Node3D = match_scene.get_node("Structures")
 	var health: Health = player.get_node("Health")
 	var towers := get_tree().get_nodes_in_group("towers")
@@ -703,7 +703,7 @@ func _camera_of(player: PlayerController) -> Camera3D:
 	return player.get_node("Head/Camera3D") as Camera3D
 
 ## 开一枪并等到下一物理帧（射线结果在物理帧内产生）
-func _fire(weapon: HitscanWeapon) -> void:
+func _fire(weapon: Rifle) -> void:
 	await get_tree().create_timer(weapon.stats.fire_interval() + 0.02).timeout
 	weapon.try_fire()
 	await get_tree().physics_frame
