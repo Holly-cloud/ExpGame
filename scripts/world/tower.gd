@@ -6,7 +6,7 @@ extends StaticBody3D
 const Team = preload("res://scripts/components/team.gd")
 const Health = preload("res://scripts/components/health.gd")
 const Hitbox = preload("res://scripts/components/hitbox.gd")
-const TargetSelector = preload("res://scripts/components/target_selector.gd")
+const TargetPicker = preload("res://scripts/components/target_picker.gd")
 const HealthBar3D = preload("res://scripts/world/health_bar_3d.gd")
 
 const HITBOX_LAYER := 16
@@ -28,7 +28,7 @@ const RED_COLOR := Color(1.0, 0.28, 0.22)
 
 @onready var health: Health = $Health
 @onready var hitbox: Hitbox = $Hitbox
-@onready var selector: TargetSelector = $TargetSelector
+@onready var selector: TargetPicker = $TargetPicker
 @onready var bar: HealthBar3D = $HealthBar
 @onready var base_part: MeshInstance3D = $Base
 @onready var shaft: MeshInstance3D = $Shaft

@@ -119,7 +119,7 @@ scripts/autoload/game_state.gd 比赛状态 / 计时 / 暂停 / 重开
 scripts/components/team.gd          阵营常量（preload 引用，无 class_name）
 scripts/components/health.gd        可挂载血量组件
 scripts/components/hitbox.gd        受击判定区（阵营免伤、伤害倍率在这里）
-scripts/components/target_selector.gd 索敌组件：5Hz 刷新、阵营过滤、小兵优先、视线判定
+scripts/components/target_picker.gd 索敌组件：5Hz 刷新、阵营过滤、小兵优先、视线判定
 scripts/components/hourglass.gd     沙漏组件：只管一段固定时长的等待（换弹计时用它）
 scripts/combat/weapon_stats.gd  武器数值 Resource（含连射扩散）
 scripts/combat/hitscan_weapon.gd 瞬时射线武器（射速、弹药、换弹、散布、连射扩散、准星探测）
@@ -160,7 +160,7 @@ docs/screenshots/             各阶段截图；`48_*.png` 是 4.8 重写实拍�
 | 水晶位置 | 同上 `Crystal_Blue` / `Crystal_Red` |
 | 塔血量 | `scenes/world/tower.tscn` → `Health.max_hp`（5000） |
 | 塔伤害 / 攻击间隔 / 射程 | 塔节点的 `attack_damage`（150）/ `attack_interval`（1.2s）/ `attack_range`（30m） |
-| 索敌刷新频率 / 视线层 | 塔底下 `TargetSelector` 节点 |
+| 索敌刷新频率 / 视线层 | 塔底下 `TargetPicker` 节点 |
 | 水晶血量 | `scenes/world/crystal.tscn` → `Health.max_hp`（6000） |
 | 血条宽度与颜色 | 塔/水晶的 `HealthBar` 节点 |
 | HUD 配色 / 尺寸 | `scripts/ui/hud.gd` 的 `_draw()`；文字在 `hud.tscn` |

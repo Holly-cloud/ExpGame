@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/world/tower.gd" id="1_8t1ed"]
 [ext_resource type="Script" path="res://scripts/components/hitbox.gd" id="2_vd2cp"]
 [ext_resource type="Script" path="res://scripts/components/health.gd" id="3_i0n2n"]
-[ext_resource type="Script" path="res://scripts/components/target_selector.gd" id="4_cvea2"]
+[ext_resource type="Script" path="res://scripts/components/target_picker.gd" id="4_cvea2"]
 [ext_resource type="Script" path="res://scripts/world/health_bar_3d.gd" id="5_t6f2h"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qmmaa"]
@@ -74,7 +74,7 @@ shape = SubResource("BoxShape3D_1os32")
 script = ExtResource("3_i0n2n")
 max_hp = 5000.0
 
-[node name="TargetSelector" type="Node3D" parent="." unique_id=938203068]
+[node name="TargetPicker" type="Node3D" parent="." unique_id=938203068]
 script = ExtResource("4_cvea2")
 
 [node name="HealthBar" type="Node3D" parent="." unique_id=913840235]

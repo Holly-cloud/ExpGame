@@ -180,7 +180,7 @@ func take_hit(amount: float, from_position: Vector3 = Vector3.INF) -> void:
 func is_dead() -> bool:
 	return _dead
 
-## 塔 / 小兵索敌用的统一接口（配合 TargetSelector）。
+## 塔 / 小兵索敌用的统一接口（配合 TargetPicker）。
 func get_team() -> int:
 	return Team.BLUE
 

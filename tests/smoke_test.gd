@@ -127,7 +127,7 @@ func _check_assets_load() -> void:
 		"res://scripts/components/team.gd",
 		"res://scripts/components/health.gd",
 		"res://scripts/components/hitbox.gd",
-		"res://scripts/components/target_selector.gd",
+		"res://scripts/components/target_picker.gd",
 		"res://scripts/combat/weapon_stats.gd",
 		"res://scripts/combat/hitscan_weapon.gd",
 		"res://scripts/combat/tracer.gd",
