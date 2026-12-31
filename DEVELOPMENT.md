@@ -69,6 +69,9 @@ godot --headless --path . res://tests/smoke_test.tscn
 | `F1` | **训练键**：自伤 200（看受击红晕、低血量提示） |
 | `F2` | **训练键**：直接死亡（看 8 秒复活流程） |
 
+鼠标捕获：正常游玩时光标会被捕获/隐藏，移动鼠标转视角、左键开火。窗口失去焦点时会自动释放鼠标（光标恢复，不会锁死），
+切回或点击游戏窗口后再自动捕获；`Esc` 暂停同样会释放鼠标，左键点一下继续。若窗口刚打开时还没拿到焦点，点一下窗口即可。
+
 ## 3.1 一局怎么打
 
 - 你从己方基地（Z=4）出发，面前是己方水晶（Z=10），三条路各 2 座蓝塔、2 座红塔（Z=40/65 与 85/110）。
@@ -89,7 +92,7 @@ godot --headless --path . res://tests/smoke_test.tscn
 ## 4. 目录结构
 
 ```
-project.godot                 4.8 工程设置：输入映射、碰撞层名、Autoload、窗口 1600x900、物理 Jolt / 60Hz、Forward+
+project.godot                 4.8 工程设置：输入映射、碰撞层名、Autoload、窗口 1600x900；物理引擎显式 Jolt；60Hz / Forward+ 用 4.8 默认值
 export_presets.cfg            Linux / Windows 导出配置
 icon.svg / icon.svg.import    工程图标（4.8 导入格式）
 assets/materials/*.tres       灰盒材质（只调颜色，改这里即可）

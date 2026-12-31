@@ -63,7 +63,6 @@ var _dead := false
 var _respawn_left := 0.0
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	add_to_group("units")
 	_spawn_transform = global_transform
 	_yaw_input = rotation.y
@@ -75,8 +74,33 @@ func _ready() -> void:
 	health.died.connect(_on_died)
 	# 等所有节点（含 HUD）的 _ready 跑完再补发初始值
 	_publish_vitals.call_deferred()
+	# 窗口真正拿到焦点后再捕获鼠标，避免"窗口没焦点、鼠标却被锁住"
+	_sync_mouse_capture.call_deferred()
+
+## 窗口失焦时释放鼠标，重新获得焦点时再捕获（FPS 视角需要鼠标捕获）。
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		_sync_mouse_capture()
+
+func _should_capture_mouse() -> bool:
+	return not _dead and not get_tree().paused and GameState.phase == GameState.Phase.RUNNING and get_window().has_focus()
+
+func _sync_mouse_capture() -> void:
+	if _should_capture_mouse():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _unhandled_input(event: InputEvent) -> void:
+	# 鼠标没被捕获时（比如窗口刚失焦回来），点一下游戏窗口先把鼠标抓回来
+	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		if not _dead and not get_tree().paused and GameState.phase == GameState.Phase.RUNNING:
+			_sync_mouse_capture()
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("training_hit") and not _dead:
 		take_hit(training_hit_damage)
 		return
@@ -182,7 +206,7 @@ func _respawn() -> void:
 	velocity = Vector3.ZERO
 	health.reset()
 	weapon.refill()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_sync_mouse_capture()
 	Events.player_respawned.emit()
 
 func _on_weapon_fired(_spread_deg: float) -> void:

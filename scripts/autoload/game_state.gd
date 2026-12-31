@@ -89,10 +89,11 @@ func finish_match(won: bool) -> void:
 	Events.match_ended.emit(result, final_time, towers_destroyed, deaths)
 	set_paused(true)
 
-## 暂停 = 冻结场景 + 释放鼠标；继续 = 反过来。
+## 暂停 = 冻结场景 + 释放鼠标；继续 = 反过来（窗口没焦点时不抢鼠标）。
 func set_paused(paused: bool) -> void:
 	get_tree().paused = paused
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
+	var capture := not paused and DisplayServer.window_is_focused()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
 
 ## 重开一局：先解除暂停再重载当前场景。
 func restart_match() -> void:

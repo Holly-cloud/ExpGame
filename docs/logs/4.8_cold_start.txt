@@ -1,5 +1,5 @@
 == 干净目录（无 .godot）按 DEVELOPMENT.md 首次导入后验证 ==
-copy files: 109 (no .godot / .git / build)
+copy: 源码树（不含 .git / .godot / build / .workbuddy），导入前无 .godot
 $ godot --headless --path . --import
 exit=0  errors=0
 import log tail:
