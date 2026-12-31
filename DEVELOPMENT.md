@@ -44,7 +44,7 @@ godot --path . -e -w           # 打开编辑器并加载主场景
 # 无头跑 60 帧后退出：只想确认"启动没报错"时用
 godot --headless --path . --quit-after 60
 
-# 自动验收（156 项：启动/加载检查 + 真实物理/射击/塔/水晶检查，逐条打印 PASS/FAIL）
+# 自动验收（197 项：启动/加载检查 + 真实物理/射击/塔/水晶检查，逐条打印 PASS/FAIL）
 godot --headless --path . res://tests/smoke_test.tscn
 ```
 
@@ -52,7 +52,7 @@ godot --headless --path . res://tests/smoke_test.tscn
 - 本机窗口渲染：VM 里没有 Vulkan / D3D12 时 Godot 会自动回退 OpenGL 兼容模式；要强制兼容模式加 `--rendering-method gl_compatibility`。
   截图即用兼容模式截的（`docs/screenshots/48_*.png`），真机有 GPU 时默认 Forward+ 即可。
 
-### 2.1 自动化测试覆盖（156 项）
+### 2.1 自动化测试覆盖（197 项）
 
 - **91 项原有行为检查**：移动/刹车、跳跃/小跳截断、后坐力、射击/射速/距离衰减/打墙、换弹进度、连射扩散、
   受击/低血/死亡/复活、塔数量与阵营、友军免伤、塔射程/视线/伤害/血条/摧毁、水晶无敌与解锁、胜负与计时冻结、暂停等。
@@ -62,7 +62,10 @@ godot --headless --path . res://tests/smoke_test.tscn
   按住开火也能换完、换完不重启、换弹中开火被拦、复活取消换弹。
 - **15 项 F3 调试开关检查**：绑定 F3、默认单发 25、开启后 2500、`rifle.tres` 的 `stats.damage` 不被改、HUD 提示显隐、暂停不触发、
   实测普通一发打掉 25、开启后一发打掉 100 血靶子。
-- 冷启动验证步骤与日志见 `docs/logs/4.8_cold_start.txt`：干净目录（无 `.godot`）→ 按本文首次导入 → 主场景跑 60 帧 → 156 项全过，零报错。
+- **33 项兵线检查**：小兵数值/组/阵营、沿路直行与到点停下、遇敌停下互打、目标优先级（兵 > 塔 > 玩家）、
+  打塔半伤（10 的整数倍）、打玩家、友军免伤、死亡即移除、玩家可打小兵、塔优先小兵、
+  首波 0:15 / 每 30 秒 / 三路同时 / 3 近战 + 1 远程 / 红方每 3 波 +1 近战且封顶 6+1、结算与暂停停刷、15:00 判负。
+- 冷启动验证步骤与日志见 `docs/logs/4.8_cold_start.txt`：干净目录（无 `.godot`）→ 按本文首次导入 → 主场景跑 60 帧 → 197 项全过，零报错。
 
 ## 3. 操作
 
@@ -92,13 +95,32 @@ godot --headless --path . res://tests/smoke_test.tscn
 - **我方塔和水晶打不掉**：打上去不掉血，准星变蓝并提示 `NO DAMAGE`。
 - **任意一路的两座红塔都拆掉后，敌方水晶才解锁**；没解锁时打水晶不掉血，HUD 会提示先拆塔。
 - 打爆敌方水晶 → `VICTORY`；己方水晶被拆 → `DEFEAT`；结算面板显示用时、拆塔数、死亡次数，回车重开。
-- 现在没有兵线，所以敌方塔只打你，没有小兵帮你挡枪——这是本阶段的已知取舍。
+- 兵线已经跑起来了：小兵会替你顶塔、和敌兵互砍，塔优先打小兵（详见 3.2）。
+- 一局 15 分钟硬时限：到点还没拆掉敌方水晶直接 `DEFEAT`（HUD 顶部的比赛时间就是判据）。
 
 靶场（4 个靶子）在**内环横廊**：X 43–53、Z 21–30，离出生点约 23–29 米，全在满伤射程内
 （25 伤害一发，4 发击毁；2 秒自动复位）。靶子不在中路走廊里，压中路时不会挡枪。
 
 死亡与复活：血量归零后屏幕变红并显示 `YOU DIED` 与倒计时，**8 秒后**在出生点满血复活（弹匣同时补满）；
 死亡期间不能移动、不能开火。靶场里没有会反击的单位，所以想验证这条链路请按 `F2`。
+
+## 3.2 兵线规则
+
+| 项 | 数值 | 说明 |
+| --- | --- | --- |
+| 首波 | 0:15 | 给玩家 15 秒熟悉出生点 |
+| 间隔 | 30 秒 | 三路同时出，双方同时出 |
+| 每波构成 | 3 近战 + 1 远程 | 蓝方固定；红方每 3 波多 1 个近战 |
+| 红方成长 | 每 3 波 +1 近战，最多 +3 | 第 10 波起封顶 6 近战 + 1 远程 = 7 兵 |
+| 近战兵 | 300 血 / 20 伤 / 1.0s / 2m / 4 m/s | 顶在前面 |
+| 远程兵 | 180 血 / 25 伤 / 1.25s / 14m / 4 m/s | 站后排 |
+| 小兵打塔 | 面板伤害 ×0.5 | 塔有结构减伤；6 近战围塔约 60 DPS |
+
+- 移动：沿本路中心线（X=30/60/90）直线走，**不用导航网格**；到敌方基地门口（Z=132 / 18）就停，不进基地平台。
+- 目标优先级：**敌方小兵 > 敌方塔 > 玩家**；目标进了攻击距离就停下打，没目标就继续走。
+- 小兵不撞任何东西（`collision_mask = 0`），所以不会和自家塔或彼此卡死；代价是它们会从塔身、玩家身上穿过。
+- 死亡直接移除，不给金币/经验；塔优先打小兵（`TargetPicker` 里 `minions` 组优先）。
+- 暂停或比赛结束后立刻停刷。
 
 ## 4. 目录结构
 
@@ -108,16 +130,19 @@ export_presets.cfg            Linux / Windows 导出配置
 icon.svg / icon.svg.import    工程图标（4.8 导入格式）
 assets/materials/*.tres       灰盒材质（只调颜色，改这里即可）
 resources/weapons/rifle.tres  步枪数值（改数值不改代码）
+resources/minions/melee.tres  近战兵数值（300 血 / 20 伤 / 1.0s / 2m / 4 m/s）
+resources/minions/ranged.tres 远程兵数值（180 血 / 25 伤 / 1.25s / 14m / 4 m/s）
 scenes/main.tscn              入口场景，只做加载
-scenes/match/match.tscn       一局：地图 + 玩家 + 靶子 + 弹道线 + HUD + 12 座塔 + 2 座水晶（`Structures` 节点里摆位置）
+scenes/match/match.tscn       一局：地图 + 玩家 + 靶子 + 弹道线 + HUD + 12 座塔 + 2 座水晶 + 刷兵器（`Structures` / `MinionSpawner`）
 scenes/world/tower.tscn       防御塔：塔基/塔身/受击区/血量/索敌组件/血条
 scenes/world/crystal.tscn     基地水晶：核心/受击区/血量/血条
 scenes/map/map.tscn   地图壳（几何由脚本生成，见 scripts/world/map.gd）
 scenes/actors/player.tscn     玩家：CharacterBody3D + Head + Camera3D + Rifle + Health
 scenes/actors/dummy_target.tscn  靶子：StaticBody3D + Mesh + Health + DamageReceiver
 scenes/combat/rifle.tscn      武器节点（挂在相机下）
+scenes/actors/minion.tscn     小兵：CharacterBody3D + Mesh + Health + DamageReceiver
 scenes/ui/hud.tscn            HUD：准星、血量、弹药、提示、暂停面板
-scripts/**/*.gd               17 个 GDScript 源文件（清单见下）
+scripts/**/*.gd               19 个 GDScript 源文件（清单见下）
 scripts/**/*.gd.uid           4.8 为每个脚本生成的 UID 侧车文件（提交入库）
 scripts/autoload/events.gd    全局信号总线（HUD 与玩法唯一的连接点）
 scripts/autoload/game_state.gd 比赛状态 / 计时 / 暂停 / 重开
@@ -131,12 +156,15 @@ scripts/combat/rifle.gd 瞬时射线武器（射速、弹药、换弹、散布�
 scripts/combat/tracer.gd      弹道线可视化（零资产）
 scripts/actors/player.gd 第一人称移动 / 跳跃 / 视角 / 开火 / 后坐力 / 受击 / 死亡复活
 scripts/actors/dummy_target.gd 靶子：闪白、击毁、复位（加入 `dummies` 组供 HUD 识别）
+scripts/actors/minion.gd     小兵：沿路推进、目标优先级（兵 > 塔 > 玩家）、攻击、死亡移除
+scripts/actors/minion_stats.gd 小兵数值 Resource（兵种差异只写在 .tres 里）
+scripts/world/minion_spawner.gd 三路刷兵：0:15 首波 / 30 秒一波 / 红方每 3 波 +1 近战（上限 7 兵）
 scripts/world/map.gd  三路地图数据表 + 几何生成
 scripts/world/tower.gd        防御塔行为：索敌、射程、开火、被摧毁
 scripts/world/crystal.gd      水晶行为：无敌开关、被摧毁上报
 scripts/world/health_bar_3d.gd 世界空间血条（面向相机、按比例缩放）
 scripts/ui/hud.gd             自绘准星/血条 + 受击红晕 + 换弹进度 + 死亡遮罩 + 结算 + 目标标签
-tests/smoke_test.tscn/.gd     无头冒烟测试（156 项，不参与导出）
+tests/smoke_test.tscn/.gd     无头冒烟测试（197 项，不参与导出）
 docs/阶段0验收摘要.md          阶段 0 验收对照表与复现步骤（历史记录）
 docs/阶段1验收摘要.md          阶段 1 验收清单、参数化清单与取舍记录（历史记录）
 docs/阶段2验收摘要.md          阶段 2（4.3 时期）验收清单、塔/水晶参数与取舍记录（历史记录）
@@ -170,6 +198,11 @@ docs/screenshots/             各阶段截图；`48_*.png` 是 4.8 重写实拍�
 | 血条宽度与颜色 | 塔/水晶的 `HealthBar` 节点 |
 | HUD 配色 / 尺寸 | `scripts/ui/hud.gd` 的 `_draw()`；文字在 `hud.tscn` |
 | 低血量阈值 / 受击红晕时长 / 准星张开幅度 | `scripts/ui/hud.gd` 顶部的常量 |
+| 小兵血量 / 伤害 / 攻击间隔 / 射程 / 移速 / 对塔减伤 | `resources/minions/melee.tres`、`ranged.tres` |
+| 首波时间 / 波次间隔 / 每波数量 / 红方成长 | `scripts/world/minion_spawner.gd` 顶部常量（`FIRST_WAVE_DELAY` / `WAVE_INTERVAL` / `BASE_MELEE` / `MAX_EXTRA_MELEE`） |
+| 小兵出生点与终点 Z | 同上（`SPAWN_Z_BLUE` / `SPAWN_Z_RED` / `GOAL_Z_*`） |
+| 小兵索敌范围 / 刷新间隔 | `scripts/actors/minion.gd` 的 `SIGHT_RANGE`（15m）/ `SCAN_INTERVAL`（0.2s） |
+| 一局硬时限 | `scripts/autoload/game_state.gd` 的 `MATCH_TIME_LIMIT`（900 秒） |
 
 ## 6. 读代码前需要知道的约定
 
@@ -230,13 +263,12 @@ godot --headless --path . --export-release "Windows Desktop" build/windows/fps-m
 **阶段 0/1 已有**：第一人称移动/跳跃/视角、hitscan 射击（连射扩散/后坐力/换弹）、距离衰减、
 靶子、受击反馈、死亡与 8 秒复活、HUD、暂停与重开、无头冒烟测试。
 
-**本阶段刻意没做**：兵线、小兵、野怪、经济、超时判负、基地回血、爆头、小地图。
+**本阶段刻意没做**：野怪、经济、装备、英雄、敌方英雄 AI、攻城兵、小地图、基地回血、爆头。
+（兵线 / 小兵 / 15 分钟超时判负已在「兵线阶段」补上，见 9.3。）
 
 **其他限制**：
 
-- **塔只会打玩家**：兵线还没有，所以塔的索敌里「优先小兵」这条暂时没对象。将来小兵只要
-  `add_to_group("units")` + `add_to_group("minions")`，并实现 `get_team()` / `is_alive()`，塔就会优先打它，塔代码不用改。
-- **我方塔目前是装饰**：没有敌方单位进攻，所以不会开火。
+- **塔优先小兵**：小兵在 `units` + `minions` 组，塔的 `TargetPicker` 会先锁小兵，塔代码没改。
 - 玩家出生点在 (60,0,4)：水晶占了 (60,10)，出生点后移避免卡进结构里。
 - 受击方向指示需要来源坐标；塔开火时传的是塔的位置，所以被塔打时方向圈是对的。
 - 复活是「满血 + 满弹匣」，泉水回血属于后续阶段。
@@ -257,6 +289,18 @@ godot --headless --path . --export-release "Windows Desktop" build/windows/fps-m
 - 冒烟测试重写为 105 项（含启动/加载检查），并新增冷启动实测（干净目录 → 首次导入 → 主场景 → 测试，零报错）。
 - 物理引擎显式设为 `Jolt Physics`（4.8 新工程默认值），射线/CharacterBody3D/Area3D 行为已回归；Linux 与 Windows 构建均已用 4.8 模板导出。
 - 重写没有改动玩法、地图尺寸、塔位与数值；根 `README.md` 与 `wip/phase3` 均未改动。
+
+## 9.3 兵线阶段的取舍与已知限制
+
+- **小兵不做寻路**：只沿本路中心线直走，`collision_mask = 0`（不撞塔、不撞彼此、不撞玩家）。
+  好处是永远不会卡死；代价是小兵会从塔身和玩家身上穿过去。要做「绕塔」得引入导航或转向逻辑，这版刻意不做。
+- **不做「被玩家打了转火 5 秒」**：设计稿 4.3 的第 1 条优先级没实现，当前固定是「敌方小兵 > 塔 > 玩家」，
+  玩家站在小兵旁边也不会把小兵拉过去。这是为了让小兵行为可预测、好测。
+- **小兵不打水晶**：走到敌方基地门口就停。水晶只能玩家自己拆（设计稿里也是「玩家是唯一胜负手」）。
+- **塔对玩家「3 秒内被打过就转火」也没做**：塔固定「小兵优先，其次玩家」，属于塔的特殊机制，不在本阶段范围。
+- **近战/远程外观只差尺寸和阵营色**：没有动画、没有音效、没有血条。
+- **单程时间比设计稿的 22 秒长**：地图水晶到水晶 130m，4 m/s 走完约 28 秒；设计稿 22 秒是按更短的路线估的。
+- **兵线僵持点**：这版小兵不看血量、不撤退，双方数值相同时会在中路互相磨；没有做「兵线被推回去」的节奏。
 
 ## 10. 与两份设计文档的差异（取舍记录）
 
