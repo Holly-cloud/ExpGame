@@ -32,6 +32,9 @@ const SCAN_INTERVAL := 0.2
 
 ## 当前目标（没目标就是 null）。公开给测试与调试看。
 var target: Node3D = null
+## 只读缓存：当前目标的名字 / 阵营（F4 调试面板读）。
+var target_name := ""
+var target_team := -1
 
 @onready var health: Health = $Health
 @onready var damage_receiver: DamageReceiver = $DamageReceiver
@@ -66,6 +69,7 @@ func _physics_process(delta: float) -> void:
 	if _scan_left <= 0.0:
 		_scan_left = SCAN_INTERVAL
 		target = _pick_target()
+		_cache_target()
 
 	if target != null:
 		var distance := global_position.distance_to(target.global_position)
@@ -114,6 +118,16 @@ func _pick_target() -> Node3D:
 				best_rank = rank
 				best_distance = distance
 	return best
+
+## 目标没了/目标死了都清空，面板不会显示已经消失的单位。
+func _cache_target() -> void:
+	if target == null or not is_instance_valid(target) or not target.has_method("is_alive") or not target.is_alive():
+		target = null
+		target_name = ""
+		target_team = -1
+		return
+	target_name = String(target.name)
+	target_team = target.get_team() if target.has_method("get_team") else -1
 
 func _attack_if_ready() -> void:
 	if target == null or _now() < _next_attack:

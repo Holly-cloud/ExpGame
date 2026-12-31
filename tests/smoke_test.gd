@@ -88,6 +88,7 @@ func _run_all() -> void:
 	await _check_minion_fight(match_scene, player, weapon)
 	await _check_minion_spawn(match_scene)
 	await _check_hud_p0(match_scene, hud)
+	await _check_debug_p1(match_scene, player, weapon, hud)
 	await _check_tower_readability(player, hud, weapon, match_scene)
 	await _check_structures(player, hud, weapon, match_scene)
 	await _check_time_limit(hud)
@@ -632,6 +633,102 @@ func _check_hud_p0(match_scene: Node, hud: Hud) -> void:
 	GameState.match_time = 0.0
 	hud._unlock_left = 0.0
 	await _wait_process_frames(2)
+
+## P1 开发者可见：F4 面板、塔/小兵目标缓存、停刷原因、上一发距离伤害
+func _check_debug_p1(match_scene: Node, player: Player, weapon: Rifle, hud: Hud) -> void:
+	var panel: Node = match_scene.get_node_or_null("DebugPanel")
+	_check(panel != null and panel.is_available(), "debug 构建里有 F4 面板，且走 OS.is_debug_build() 守卫")
+	_check(OS.is_debug_build(), "当前跑的是 debug 构建（发布构建里面板会自删）")
+	_check(hud.get_node_or_null("DebugText") == null, "面板不在玩家 HUD 里，HUD 没新增可见内容")
+
+	var bound_f4 := false
+	for event in InputMap.action_get_events("toggle_debug_panel"):
+		var key := event as InputEventKey
+		if key != null and (key.keycode == KEY_F4 or key.physical_keycode == KEY_F4):
+			bound_f4 = true
+	_check(InputMap.has_action("toggle_debug_panel") and bound_f4, "InputMap 有 toggle_debug_panel 且绑在 F4")
+
+	# 开关：打开 = 暂停 + 放开鼠标
+	panel.set_open(true)
+	await _wait_process_frames(2)
+	_check(panel.is_open() and panel.visible and get_tree().paused, "开面板会暂停并显示")
+	_check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "开面板时鼠标解锁（不会点按钮同时开枪）")
+	var text: Label = panel.get_node("Root/DebugText")
+	_check(text.text.contains("MATCH") and text.text.contains("phase="), "面板显示比赛时间/阶段/结果")
+	_check(text.text.contains("WAVE"), "面板显示波次")
+	_check(text.text.contains("MINIONS") and text.text.contains("TOWERS"), "面板显示蓝红小兵数与塔数")
+	_check(text.text.contains("CRYSTAL"), "面板显示水晶状态")
+	_check(text.text.contains("LAST SHOT"), "面板显示上一发距离/伤害/命中")
+	_check(text.text.contains("SPAWNER"), "面板显示停刷状态")
+	_check(text.text.contains("FPS"), "面板显示帧率")
+
+	# 真实数据：改 GameState 的数，面板立刻跟着变（不是模拟值）
+	GameState.towers_destroyed = 3
+	panel._refresh()
+	_check(text.text.contains("destroyed=3/"), "面板读的是真实拆塔数（%s）" % text.text.split("\n")[5])
+	GameState.towers_destroyed = 0
+	panel._refresh()
+	var restart: Button = panel.get_node("Root/RestartButton")
+	_check(restart.pressed.get_connections().size() > 0, "重启按钮接的是正常重开流程（restart_match）")
+	_check(restart.text == "RESTART MATCH", "重启按钮文案（%s）" % restart.text)
+
+	panel.set_open(false)
+	await _wait_process_frames(2)
+	_check(not panel.is_open() and not get_tree().paused, "关面板后游戏恢复")
+	_check(not GameState.debug_panel_open, "关面板后不再拦截暂停界面的点击")
+
+	# 塔 / 小兵的目标缓存
+	var melee: MinionStats = load("res://resources/minions/melee.tres")
+	var bucket: Array[Node] = []
+	var tower: Tower = match_scene.get_node("Structures/Tower_Red_Mid_T1")
+	var minion: Node = _spawn_minion(match_scene, Team.BLUE, 60.0, 82.5, melee, bucket)
+	for i in 20:
+		await get_tree().physics_frame
+	_check(tower.target_name == minion.name and tower.target_team == Team.BLUE,
+		"塔缓存了当前目标（%s）" % tower.target_name)
+	_check(minion.target_name == tower.name and minion.target_team == Team.RED,
+		"小兵缓存了当前目标（%s）" % minion.target_name)
+	var dead_name: String = minion.name
+	minion.get_node("Health").take_damage(9999.0, null)
+	for i in 20:
+		await get_tree().physics_frame
+	_check(tower.target_name != dead_name, "目标死了缓存会清掉（现在 %s）" % tower.target_name)
+	for node in bucket:
+		if is_instance_valid(node):
+			node.queue_free()
+	await get_tree().physics_frame
+	# 小兵刚才咬过塔，把塔血还原，别影响后面塔的用例
+	tower.get_node("Health").reset()
+
+	# 停刷原因
+	var spawner: Node = match_scene.get_node("MinionSpawner")
+	_check(spawner.stop_reason() == "disabled", "刷兵器关着时报 disabled")
+	spawner.enabled = true
+	_check(spawner.stop_reason() == "", "正常跑着时没有停刷原因")
+	GameState.phase = GameState.Phase.ENDED
+	GameState.result = GameState.Result.WIN
+	_check(spawner.stop_reason() == "victory", "胜利后报 victory")
+	GameState.result = GameState.Result.LOSE
+	_check(spawner.stop_reason() == "defeat", "失败后报 defeat")
+	GameState.phase = GameState.Phase.RUNNING
+	GameState.result = GameState.Result.NONE
+	GameState.set_paused(true)
+	_check(spawner.stop_reason() == "paused", "暂停时报 paused")
+	GameState.set_paused(false)
+	spawner.enabled = false
+
+	# 上一发记录（不改伤害公式，只是记下来）
+	player.set_physics_process(false)
+	var camera: Camera3D = _camera_of(player)
+	var target: DummyTarget = match_scene.get_node("Targets/TargetC")
+	target.get_node("Health").reset()
+	camera.global_position = target.global_position + Vector3(1.5, 1.1, 0.0)
+	camera.look_at(target.global_position + Vector3(0.0, 0.9, 0.0), Vector3.UP)
+	await _fire(weapon)
+	_check(weapon.last_shot_hit and weapon.last_shot_damage > 0.0 and weapon.last_shot_distance > 0.5,
+		"记录上一发：%.1fm / %.0f 伤害 / 命中" % [weapon.last_shot_distance, weapon.last_shot_damage])
+	camera.position = Vector3.ZERO
+	player.set_physics_process(true)
 
 ## 15:00 硬时限：到点还没拆水晶直接判负（放最后测，它会让比赛立刻结束）
 func _check_time_limit(hud: Hud) -> void:

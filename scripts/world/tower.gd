@@ -35,6 +35,10 @@ const RED_COLOR := Color(1.0, 0.28, 0.22)
 @onready var top: MeshInstance3D = $Top
 @onready var pad: MeshInstance3D = $Pad
 
+## 只读缓存：当前锁定的目标名字 / 阵营（F4 调试面板读，不改索敌逻辑）。
+var target_name := ""
+var target_team := -1
+
 var _destroyed := false
 var _next_shot := 0.0
 
@@ -64,6 +68,7 @@ func _physics_process(_delta: float) -> void:
 	if not is_alive():
 		return
 	var target := selector.find_target(_muzzle(), team)
+	_cache_target(target)
 	if target == null or _now() < _next_shot:
 		return
 	_next_shot = _now() + attack_interval
@@ -77,11 +82,22 @@ func _shoot(target: Node3D) -> void:
 	if target.has_method("take_hit"):
 		target.take_hit(attack_damage, global_position)
 
+## 记下当前目标给调试面板看；目标没了就清空，避免显示已经死掉的单位。
+func _cache_target(target: Node3D) -> void:
+	if target == null or not is_instance_valid(target):
+		target_name = ""
+		target_team = -1
+		return
+	target_name = String(target.name)
+	target_team = target.get_team() if target.has_method("get_team") else -1
+
 func _on_health_changed(current: float, maximum: float) -> void:
 	bar.set_ratio(0.0 if maximum <= 0.0 else current / maximum)
 
 func _on_died(_source: Node) -> void:
 	_destroyed = true
+	target_name = ""
+	target_team = -1
 	bar.visible = false
 	damage_receiver.set_deferred("collision_layer", 0)
 	# 残骸：变暗一点，仍然挡路

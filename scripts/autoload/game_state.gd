@@ -26,6 +26,8 @@ var enemy_tower_total := 0
 ## 当前兵线波次 / 距离下一波还有几秒（MinionSpawner 每帧写入，HUD 只读）。
 var wave_number := 0
 var next_wave_in := 0.0
+## F4 调试面板是否打开：打开时暂停界面的鼠标点击不要顺手把游戏恢复。
+var debug_panel_open := false
 
 var _towers: Array[Node] = []
 var _crystals: Array[Node] = []
@@ -129,6 +131,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if not get_tree().paused:
+		return
+	# 调试面板开着时，点击只归面板（否则点按钮会顺手把游戏恢复）
+	if debug_panel_open:
 		return
 	# 暂停中：鼠标左键继续，回车重开
 	if event is InputEventMouseButton and event.pressed:

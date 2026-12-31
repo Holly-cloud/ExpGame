@@ -64,6 +64,20 @@ func publish() -> void:
 	GameState.wave_number = current_wave
 	GameState.next_wave_in = maxf(time_to_next, 0.0)
 
+## 停刷原因（F4 面板读）：空串 = 正在刷，否则是停下来的原因。
+func stop_reason() -> String:
+	if not enabled:
+		return "disabled"
+	if get_tree().paused:
+		return "paused"
+	if GameState.phase != GameState.Phase.RUNNING:
+		if GameState.result == GameState.Result.WIN:
+			return "victory"
+		if GameState.result == GameState.Result.LOSE:
+			return "defeat"
+		return "not running"
+	return ""
+
 ## 现在该不该刷兵：开着 + 比赛进行中 + 没暂停。
 func is_spawning() -> bool:
 	return enabled and GameState.phase == GameState.Phase.RUNNING and not get_tree().paused

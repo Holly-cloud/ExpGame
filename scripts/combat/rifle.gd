@@ -29,6 +29,10 @@ var ammo := 0
 var damage_multiplier := 1.0
 ## 百倍伤害是否已打开（HUD / 测试用）。
 var damage_boosted := false
+## 上一发的距离 / 实际伤害 / 是否命中（F4 调试面板读，不影响伤害公式）。
+var last_shot_distance := 0.0
+var last_shot_damage := 0.0
+var last_shot_hit := false
 
 @onready var hourglass: Hourglass = $Hourglass
 
@@ -161,14 +165,21 @@ func _shoot() -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var end_point := to
 	var hit_target := false
+	last_shot_hit = false
+	last_shot_distance = 0.0
+	last_shot_damage = 0.0
 	if not hit.is_empty():
 		end_point = hit.position
 		var damage_receiver := hit.collider as DamageReceiver
 		if damage_receiver != null:
-			var damage := stats.damage_at_distance(from.distance_to(hit.position)) * damage_multiplier
+			var distance := from.distance_to(hit.position)
+			var damage := stats.damage_at_distance(distance) * damage_multiplier
+			last_shot_distance = distance
+			last_shot_damage = damage
 			if damage > 0.0:
 				# 打自己人不掉血，take_damage 会返回 false，准星就不闪命中标记
 				hit_target = damage_receiver.take_damage(damage, owner)
+				last_shot_hit = hit_target
 
 	# 打完之后再加扩散（第一发永远按基础散布走，符合"首发精准"的直觉）
 	_bloom = minf(_bloom + stats.bloom_per_shot, stats.max_bloom_deg)

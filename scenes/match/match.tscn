@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/combat/tracer.gd" id="11_dqi03"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="12_8xhb3"]
 [ext_resource type="Script" path="res://scripts/world/minion_spawner.gd" id="13_spawner"]
+[ext_resource type="Script" path="res://scripts/ui/debug_panel.gd" id="14_debug_panel"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_a3xi3"]
 sky_top_color = Color(0.22, 0.3, 0.44, 1)
@@ -112,6 +113,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 0.9, 26)
 
 [node name="TargetFar" type="StaticBody3D" parent="Targets" unique_id=1213945317 instance=ExtResource("9_xtdla")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 0.9, 21.5)
+
+[node name="DebugPanel" type="CanvasLayer" parent="." unique_id=771203343]
+layer = 100
+script = ExtResource("14_debug_panel")
 
 [node name="Minions" type="Node3D" parent="." unique_id=771203341]
 
