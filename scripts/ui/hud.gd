@@ -51,6 +51,22 @@ var _friendly_until := 0.0
 @onready var _aim_label: Label = $AimLabel
 ## F3 百倍伤害提示：自身状态只由 damage_boost_changed 事件驱动，不引用武器节点。
 var _boost_label: Label
+## 顶部常驻信息（P0）：比赛倒计时、兵线波次、局内拆塔数、水晶解锁横幅。
+## 数据全部读 GameState（autoload）或订阅 Events，HUD 不引用任何玩法节点。
+var _clock_label: Label
+var _wave_label: Label
+var _tower_label: Label
+var _unlock_label: Label
+## 解锁横幅还能显示几秒 / 一共弹过几次（测试用）。
+var _unlock_left := 0.0
+var _unlock_shows := 0
+
+## 剩余不足这么多秒时倒计时变红闪烁。
+const CLOCK_WARN_SECONDS := 60.0
+const CLOCK_COLOR := Color(0.88, 0.92, 0.96)
+const CLOCK_WARN_COLOR := Color(1.0, 0.36, 0.30)
+## 解锁横幅显示时长（秒）。
+const UNLOCK_BANNER_SECONDS := 3.0
 
 func _ready() -> void:
 	# 暂停时 HUD 仍要刷新，否则暂停提示框永远不会出现
@@ -70,7 +86,9 @@ func _ready() -> void:
 	Events.friendly_fire_blocked.connect(_on_friendly_fire_blocked)
 	Events.aim_target_changed.connect(_on_aim_target_changed)
 	Events.damage_boost_changed.connect(_on_damage_boost_changed)
+	Events.crystal_unlocked.connect(_on_crystal_unlocked)
 	_boost_label = _build_boost_label()
+	_build_top_info()
 	_refresh_labels()
 
 func _process(delta: float) -> void:
@@ -92,6 +110,11 @@ func _process(delta: float) -> void:
 		var progress := clampf(_reload_elapsed / maxf(_reload_total, 0.01), 0.0, 1.0)
 		_reload_label.text = "RELOADING  %d%%" % roundi(progress * 100.0)
 	queue_redraw()
+	# P0 顶部常驻信息：倒计时 / 波次 / 拆塔数 / 解锁横幅
+	_update_clock()
+	_update_wave()
+	_update_towers()
+	_update_unlock(delta)
 
 func _draw() -> void:
 	if _dead:
@@ -236,6 +259,93 @@ func _build_boost_label() -> Label:
 
 func _on_damage_boost_changed(enabled: bool) -> void:
 	_boost_label.visible = enabled
+
+## P0 顶部信息：倒计时（正中）、波次（倒计时下方）、拆塔数（右上）、解锁横幅（正中偏下）。
+func _build_top_info() -> void:
+	_clock_label = _make_label("ClockLabel", "15:00", 44, CLOCK_COLOR)
+	_clock_label.anchor_left = 0.5
+	_clock_label.anchor_right = 0.5
+	_clock_label.offset_left = -120.0
+	_clock_label.offset_right = 120.0
+	_clock_label.offset_top = 10.0
+	_clock_label.offset_bottom = 66.0
+
+	_wave_label = _make_label("WaveLabel", "FIRST WAVE  0:15", 20, Color(0.82, 0.86, 0.92))
+	_wave_label.anchor_left = 0.5
+	_wave_label.anchor_right = 0.5
+	_wave_label.offset_left = -180.0
+	_wave_label.offset_right = 180.0
+	_wave_label.offset_top = 68.0
+	_wave_label.offset_bottom = 94.0
+
+	_tower_label = _make_label("TowerLabel", "TOWERS  0/0", 20, Color(0.82, 0.86, 0.92))
+	_tower_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_tower_label.anchor_left = 1.0
+	_tower_label.anchor_right = 1.0
+	_tower_label.offset_left = -260.0
+	_tower_label.offset_right = -20.0
+	_tower_label.offset_top = 16.0
+	_tower_label.offset_bottom = 42.0
+
+	_unlock_label = _make_label("UnlockLabel", "CRYSTAL UNLOCKED", 34, Color(1.0, 0.85, 0.35))
+	_unlock_label.anchor_left = 0.5
+	_unlock_label.anchor_right = 0.5
+	_unlock_label.offset_left = -280.0
+	_unlock_label.offset_right = 280.0
+	_unlock_label.offset_top = 210.0
+	_unlock_label.offset_bottom = 256.0
+	_unlock_label.visible = false
+
+## 生成一个 HUD 文字节点（英文文案：引擎自带字体没有中文字形）。
+func _make_label(label_name: String, text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.name = label_name
+	label.text = text
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0))
+	label.add_theme_constant_override("outline_size", 5)
+	add_child(label)
+	return label
+
+## 倒计时：读 GameState.match_time（HUD 不存任何时间常量，满值来自 MATCH_TIME_LIMIT）。
+func _update_clock() -> void:
+	var left := maxf(GameState.MATCH_TIME_LIMIT - GameState.match_time, 0.0)
+	var seconds := int(ceil(left))
+	_clock_label.text = "%02d:%02d" % [seconds / 60, seconds % 60]
+	var warning := left < CLOCK_WARN_SECONDS and GameState.phase == GameState.Phase.RUNNING
+	_clock_label.add_theme_color_override("font_color", CLOCK_WARN_COLOR if warning else CLOCK_COLOR)
+	# 不足 1 分钟：变红 + 慢闪，提醒"要超时了"
+	var blink_off := warning and int(Time.get_ticks_msec() / 400) % 2 == 1
+	_clock_label.modulate.a = 0.35 if blink_off else 1.0
+
+## 波次：数据由 MinionSpawner 写进 GameState，HUD 只读。
+func _update_wave() -> void:
+	var next_seconds := int(ceil(maxf(GameState.next_wave_in, 0.0)))
+	if GameState.wave_number <= 0:
+		_wave_label.text = "FIRST WAVE  00:%02d" % next_seconds
+	else:
+		_wave_label.text = "WAVE %d   NEXT 00:%02d" % [GameState.wave_number, next_seconds]
+
+## 拆塔数：和结算面板同一个口径（GameState.towers_destroyed）。
+func _update_towers() -> void:
+	_tower_label.text = "TOWERS  %d/%d" % [GameState.towers_destroyed, GameState.enemy_tower_total]
+
+## 解锁横幅：收到 crystal_unlocked 才弹一次，3 秒后自己收起（暂停时不走）。
+func _update_unlock(delta: float) -> void:
+	if _unlock_left <= 0.0:
+		_unlock_label.visible = false
+		return
+	if not get_tree().paused:
+		_unlock_left -= delta
+	_unlock_label.visible = true
+
+func _on_crystal_unlocked(_team: int) -> void:
+	_unlock_shows += 1
+	_unlock_left = UNLOCK_BANNER_SECONDS
+	_unlock_label.visible = true
 
 ## 结算：胜/负 + 用时 + 拆塔数 + 死亡次数。
 func _on_match_ended(result: int, time: float, towers: int, deaths: int) -> void:

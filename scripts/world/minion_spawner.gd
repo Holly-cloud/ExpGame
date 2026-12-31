@@ -44,6 +44,7 @@ func _ready() -> void:
 		melee_stats = load("res://resources/minions/melee.tres")
 	if ranged_stats == null:
 		ranged_stats = load("res://resources/minions/ranged.tres")
+	publish()
 
 func _process(delta: float) -> void:
 	advance(delta)
@@ -56,6 +57,12 @@ func advance(delta: float) -> void:
 	while time_to_next <= 0.0:
 		spawn_wave()
 		time_to_next += WAVE_INTERVAL
+	publish()
+
+## 把波次状态播给 HUD：只写 GameState，HUD 不去找刷兵器。
+func publish() -> void:
+	GameState.wave_number = current_wave
+	GameState.next_wave_in = maxf(time_to_next, 0.0)
 
 ## 现在该不该刷兵：开着 + 比赛进行中 + 没暂停。
 func is_spawning() -> bool:

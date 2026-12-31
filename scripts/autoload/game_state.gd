@@ -21,6 +21,11 @@ var final_time := 0.0
 var deaths := 0
 ## 拆掉的敌方塔数。
 var towers_destroyed := 0
+## 敌方塔总数（塔注册时统计，HUD 显示 "TOWERS 2/6" 用）。
+var enemy_tower_total := 0
+## 当前兵线波次 / 距离下一波还有几秒（MinionSpawner 每帧写入，HUD 只读）。
+var wave_number := 0
+var next_wave_in := 0.0
 
 var _towers: Array[Node] = []
 var _crystals: Array[Node] = []
@@ -45,6 +50,9 @@ func start_match() -> void:
 	final_time = 0.0
 	deaths = 0
 	towers_destroyed = 0
+	enemy_tower_total = 0
+	wave_number = 0
+	next_wave_in = 0.0
 	_towers.clear()
 	_crystals.clear()
 
@@ -53,6 +61,8 @@ func add_death() -> void:
 
 func register_tower(tower: Node) -> void:
 	_towers.append(tower)
+	if tower.team == Team.RED:
+		enemy_tower_total += 1
 
 func register_crystal(crystal: Node) -> void:
 	_crystals.append(crystal)

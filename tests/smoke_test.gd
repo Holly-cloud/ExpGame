@@ -87,9 +87,10 @@ func _run_all() -> void:
 	await _check_minion_walk(match_scene)
 	await _check_minion_fight(match_scene, player, weapon)
 	await _check_minion_spawn(match_scene)
+	await _check_hud_p0(match_scene, hud)
 	await _check_tower_readability(player, hud, weapon, match_scene)
 	await _check_structures(player, hud, weapon, match_scene)
-	_check_time_limit()
+	await _check_time_limit(hud)
 	GameState.set_paused(true)
 	_check(get_tree().paused, "Esc 暂停生效")
 	GameState.set_paused(false)
@@ -544,8 +545,100 @@ func _check_minion_spawn(match_scene: Node) -> void:
 	spawner.current_wave = 0
 	spawner.time_to_next = 15.0
 
+## P0 玩家可见信息：顶部倒计时 / 解锁横幅 / 波次 / 局内拆塔数（全部通过 HUD 节点 + GameState 验）
+func _check_hud_p0(match_scene: Node, hud: Hud) -> void:
+	var clock: Label = hud.get_node("ClockLabel")
+	var wave_label: Label = hud.get_node("WaveLabel")
+	var tower_label: Label = hud.get_node("TowerLabel")
+	var unlock: Label = hud.get_node("UnlockLabel")
+
+	# 1) 开局满值
+	GameState.match_time = 0.0
+	await _wait_process_frames(2)
+	_check(clock.text == "15:00", "倒计时开局显示 15:00（%s）" % clock.text)
+
+	# 2) 逐秒递减
+	GameState.match_time = 1.0
+	await _wait_process_frames(2)
+	_check(clock.text == "14:59", "过 1 秒显示 14:59（%s）" % clock.text)
+	GameState.match_time = 61.0
+	await _wait_process_frames(2)
+	_check(clock.text == "13:59", "过 61 秒显示 13:59（%s）" % clock.text)
+
+	# 3) 暂停停表
+	GameState.set_paused(true)
+	var frozen_time := GameState.match_time
+	var frozen_text := clock.text
+	for i in 5:
+		await _wait_process_frames(2)
+	_check(is_equal_approx(GameState.match_time, frozen_time) and clock.text == frozen_text,
+		"暂停时停表（%.0fs / %s）" % [GameState.match_time, clock.text])
+	GameState.set_paused(false)
+
+	# 4) 不足 1 分钟变色
+	var normal_color: Color = clock.get_theme_color("font_color")
+	GameState.match_time = GameState.MATCH_TIME_LIMIT - 45.0
+	await _wait_process_frames(2)
+	_check(clock.text == "00:45", "剩余 45 秒显示 00:45（%s）" % clock.text)
+	_check(not clock.get_theme_color("font_color").is_equal_approx(normal_color), "剩不足 1 分钟倒计时变色")
+	GameState.match_time = 0.0
+	await _wait_process_frames(2)
+	_check(clock.get_theme_color("font_color").is_equal_approx(normal_color), "回到 15:00 颜色恢复")
+
+	# 5) 波次与下一波
+	var spawner: Node = match_scene.get_node("MinionSpawner")
+	spawner.enabled = true
+	spawner.current_wave = 0
+	spawner.time_to_next = 15.0
+	spawner.publish()
+	await _wait_process_frames(2)
+	_check(wave_label.text.contains("FIRST WAVE") and wave_label.text.contains("00:15"),
+		"首波前显示 FIRST WAVE 00:15（%s）" % wave_label.text)
+	spawner.advance(15.2)
+	await _wait_process_frames(2)
+	_check(GameState.wave_number == 1 and wave_label.text.contains("WAVE 1"), "第一波后显示 WAVE 1（%s）" % wave_label.text)
+	_check(wave_label.text.contains("NEXT") and GameState.next_wave_in > 25.0,
+		"同时显示下一波倒计时（还剩 %.1fs）" % GameState.next_wave_in)
+
+	# 6) 局内拆塔数（和结算同一个口径）
+	_check(GameState.enemy_tower_total == 6, "敌方塔总数统计到 6 座（%d）" % GameState.enemy_tower_total)
+	GameState.towers_destroyed = 0
+	await _wait_process_frames(2)
+	_check(tower_label.text == "TOWERS  0/6", "局内显示已拆 0/6（%s）" % tower_label.text)
+	GameState.towers_destroyed = 2
+	await _wait_process_frames(2)
+	_check(tower_label.text == "TOWERS  2/6", "拆掉两座后显示 2/6（%s）" % tower_label.text)
+	GameState.towers_destroyed = 0
+
+	# 7) 水晶解锁横幅：只弹一次，不每帧刷
+	var shows_before: int = hud._unlock_shows
+	Events.crystal_unlocked.emit(Team.RED)
+	await _wait_process_frames(2)
+	_check(hud._unlock_shows == shows_before + 1 and unlock.visible, "解锁时弹出横幅（%s）" % unlock.text)
+	_check(unlock.text.contains("UNLOCKED"), "横幅是英文 CRYSTAL UNLOCKED（%s）" % unlock.text)
+	for i in 8:
+		await _wait_process_frames(2)
+	_check(hud._unlock_shows == shows_before + 1, "同一次解锁只弹一次（共 %d 次）" % (hud._unlock_shows - shows_before))
+
+	# 收尾：清掉这波小兵、关掉刷兵器、把倒计时复位
+	for node in get_tree().get_nodes_in_group("minions"):
+		node.queue_free()
+	await get_tree().physics_frame
+	spawner.enabled = false
+	spawner.current_wave = 0
+	spawner.time_to_next = 15.0
+	GameState.wave_number = 0
+	GameState.next_wave_in = 15.0
+	GameState.match_time = 0.0
+	hud._unlock_left = 0.0
+	await _wait_process_frames(2)
+
 ## 15:00 硬时限：到点还没拆水晶直接判负（放最后测，它会让比赛立刻结束）
-func _check_time_limit() -> void:
+func _check_time_limit(hud: Hud) -> void:
+	var ended := [0]
+	var on_ended := func(_result: int, _time: float, _towers: int, _deaths: int) -> void:
+		ended[0] += 1
+	Events.match_ended.connect(on_ended)
 	_check(is_equal_approx(GameState.MATCH_TIME_LIMIT, 900.0), "硬时限是 15 分钟（%.0f 秒）" % GameState.MATCH_TIME_LIMIT)
 	GameState.phase = GameState.Phase.RUNNING
 	GameState.result = GameState.Result.NONE
@@ -557,6 +650,22 @@ func _check_time_limit() -> void:
 	_check(GameState.phase == GameState.Phase.ENDED, "到 15:00 比赛直接结束")
 	_check(GameState.result == GameState.Result.LOSE, "超时未拆掉敌方水晶判负")
 	_check(is_equal_approx(GameState.final_time, 900.0), "结算用时记的是 15:00（%.0f 秒）" % GameState.final_time)
+	# 归零只结算一次：继续推时间不会重复触发
+	GameState._process(1.0)
+	GameState._process(1.0)
+	_check(ended[0] == 1, "归零只结算一次（match_ended 一共发了 %d 次）" % ended[0])
+	_check(is_equal_approx(GameState.match_time, GameState.MATCH_TIME_LIMIT),
+		"结算后停表（%.0f 秒）" % GameState.match_time)
+	Events.match_ended.disconnect(on_ended)
+
+	# 重开：真正重开会 reload 场景，这里只验它调用的 start_match() 把表清回满值
+	GameState.set_paused(false)
+	GameState.start_match()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(GameState.match_time < 1.0, "重开后比赛时间归零（%.2f）" % GameState.match_time)
+	var clock: Label = hud.get_node("ClockLabel")
+	_check(clock.text == "15:00", "重开后倒计时回到 15:00（%s）" % clock.text)
 
 ## 小兵走路：本路中线直行、不偏、到敌方基地门口停下
 func _check_minion_walk(match_scene: Node) -> void:
