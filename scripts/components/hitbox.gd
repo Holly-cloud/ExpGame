@@ -2,8 +2,8 @@ extends Area3D
 ## 受击判定区。射线只查 hitbox 层，命中后由它把伤害转交给同级的 Health。
 ## 好处：武器代码不关心打的是什么单位；想加"爆头"，多挂一个 Hitbox 并调倍率即可。
 
-const Team = preload("res://scripts/core/team.gd")
-const Health = preload("res://scripts/core/health.gd")
+const Team = preload("res://scripts/components/team.gd")
+const Health = preload("res://scripts/components/health.gd")
 
 ## 所属阵营，见 Team。
 @export var team: int = Team.RED

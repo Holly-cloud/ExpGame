@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world/tower.gd" id="1_8t1ed"]
-[ext_resource type="Script" path="res://scripts/core/hitbox.gd" id="2_vd2cp"]
-[ext_resource type="Script" path="res://scripts/core/health.gd" id="3_i0n2n"]
-[ext_resource type="Script" path="res://scripts/core/target_selector.gd" id="4_cvea2"]
+[ext_resource type="Script" path="res://scripts/components/hitbox.gd" id="2_vd2cp"]
+[ext_resource type="Script" path="res://scripts/components/health.gd" id="3_i0n2n"]
+[ext_resource type="Script" path="res://scripts/components/target_selector.gd" id="4_cvea2"]
 [ext_resource type="Script" path="res://scripts/world/health_bar_3d.gd" id="5_t6f2h"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qmmaa"]

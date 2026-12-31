@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world/crystal.gd" id="1_2tv8b"]
-[ext_resource type="Script" path="res://scripts/core/hitbox.gd" id="2_s6nm3"]
-[ext_resource type="Script" path="res://scripts/core/health.gd" id="3_utds5"]
+[ext_resource type="Script" path="res://scripts/components/hitbox.gd" id="2_s6nm3"]
+[ext_resource type="Script" path="res://scripts/components/health.gd" id="3_utds5"]
 [ext_resource type="Script" path="res://scripts/world/health_bar_3d.gd" id="4_f0epf"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4xlp7"]

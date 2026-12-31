@@ -3,8 +3,8 @@ extends CharacterBody3D
 ## 旋转拆成两个节点：身体只转 Y（水平），Head 只转 X（俯仰），避免"身体跟着抬头"的经典 bug。
 ## 手感：起步/刹车分离、土狼时间、跳跃缓冲、跳跃截断、后坐力回正。
 
-const Team = preload("res://scripts/core/team.gd")
-const Health = preload("res://scripts/core/health.gd")
+const Team = preload("res://scripts/components/team.gd")
+const Health = preload("res://scripts/components/health.gd")
 const HitscanWeapon = preload("res://scripts/combat/hitscan_weapon.gd")
 
 @export_group("移动")

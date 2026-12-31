@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/actors/dummy_target.gd" id="1_a8rbw"]
-[ext_resource type="Script" path="res://scripts/core/hitbox.gd" id="2_8n1n2"]
-[ext_resource type="Script" path="res://scripts/core/health.gd" id="3_oseb1"]
+[ext_resource type="Script" path="res://scripts/components/hitbox.gd" id="2_8n1n2"]
+[ext_resource type="Script" path="res://scripts/components/health.gd" id="3_oseb1"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w64xp"]
 albedo_color = Color(0.78, 0.3, 0.28, 1)

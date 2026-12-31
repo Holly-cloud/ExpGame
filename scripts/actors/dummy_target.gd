@@ -2,8 +2,8 @@ extends StaticBody3D
 ## 灰盒靶子：站着不动挨打，用来验证"准星指哪打哪"。
 ## 受击闪白 + 击毁后 2 秒自动复位，方便连续测试。
 
-const Health = preload("res://scripts/core/health.gd")
-const Hitbox = preload("res://scripts/core/hitbox.gd")
+const Health = preload("res://scripts/components/health.gd")
+const Hitbox = preload("res://scripts/components/hitbox.gd")
 
 ## hitbox 所在的物理层（第 5 层 = 值 16），死亡时摘掉，复位时放回。
 const HITBOX_LAYER := 16

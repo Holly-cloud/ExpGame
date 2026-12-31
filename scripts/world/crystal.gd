@@ -2,9 +2,9 @@ extends StaticBody3D
 ## 基地水晶：6000 血，默认无敌；自己阵营某一路的双塔全毁后才解锁（可被打）。
 ## 被摧毁 → 走 GameState 的胜负判定。
 
-const Team = preload("res://scripts/core/team.gd")
-const Health = preload("res://scripts/core/health.gd")
-const Hitbox = preload("res://scripts/core/hitbox.gd")
+const Team = preload("res://scripts/components/team.gd")
+const Health = preload("res://scripts/components/health.gd")
+const Hitbox = preload("res://scripts/components/hitbox.gd")
 const HealthBar3D = preload("res://scripts/world/health_bar_3d.gd")
 
 const BLUE_COLOR := Color(0.35, 0.65, 1.0)

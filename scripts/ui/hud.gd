@@ -4,7 +4,7 @@ extends Control
 ## 识别准星指着的东西只用节点组和 has_method()，不依赖 Tower / Crystal 等全局类名，
 ## 第一次打开工程、全局类缓存还没生成时也不会挂。
 
-const Team = preload("res://scripts/core/team.gd")
+const Team = preload("res://scripts/components/team.gd")
 
 ## 准星四根线离中心的距离与长度（像素）。
 const CROSS_GAP := 7.0

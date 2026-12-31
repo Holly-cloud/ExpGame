@@ -3,10 +3,10 @@ extends StaticBody3D
 ## 被摧毁后停止攻击、保留残骸、不复活。
 ## 摧毁判定交给通用 Health 组件，水晶解锁由 GameState 按「该路双塔全毁」计算。
 
-const Team = preload("res://scripts/core/team.gd")
-const Health = preload("res://scripts/core/health.gd")
-const Hitbox = preload("res://scripts/core/hitbox.gd")
-const TargetSelector = preload("res://scripts/core/target_selector.gd")
+const Team = preload("res://scripts/components/team.gd")
+const Health = preload("res://scripts/components/health.gd")
+const Hitbox = preload("res://scripts/components/hitbox.gd")
+const TargetSelector = preload("res://scripts/components/target_selector.gd")
 const HealthBar3D = preload("res://scripts/world/health_bar_3d.gd")
 
 const HITBOX_LAYER := 16

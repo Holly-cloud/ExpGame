@@ -3,7 +3,7 @@ extends Node
 ## 负责：比赛状态、计时、暂停 / 重开、死亡次数、塔与水晶的战况、胜负判定。
 ## 水晶解锁规则：某阵营某一路的双塔全毁 → 该阵营的水晶可被打（MVP 设计稿 2.2 节）。
 
-const Team = preload("res://scripts/core/team.gd")
+const Team = preload("res://scripts/components/team.gd")
 
 enum Phase { IDLE, RUNNING, ENDED }
 enum Result { NONE, WIN, LOSE }

@@ -116,10 +116,10 @@ scripts/**/*.gd               16 个 GDScript 源文件（清单见下）
 scripts/**/*.gd.uid           4.8 为每个脚本生成的 UID 侧车文件（提交入库）
 scripts/autoload/events.gd    全局信号总线（HUD 与玩法唯一的连接点）
 scripts/autoload/game_state.gd 比赛状态 / 计时 / 暂停 / 重开
-scripts/core/team.gd          阵营常量（preload 引用，无 class_name）
-scripts/core/health.gd        可挂载血量组件
-scripts/core/hitbox.gd        受击判定区（阵营免伤、伤害倍率在这里）
-scripts/core/target_selector.gd 索敌组件：5Hz 刷新、阵营过滤、小兵优先、视线判定
+scripts/components/team.gd          阵营常量（preload 引用，无 class_name）
+scripts/components/health.gd        可挂载血量组件
+scripts/components/hitbox.gd        受击判定区（阵营免伤、伤害倍率在这里）
+scripts/components/target_selector.gd 索敌组件：5Hz 刷新、阵营过滤、小兵优先、视线判定
 scripts/combat/weapon_stats.gd  武器数值 Resource（含连射扩散）
 scripts/combat/hitscan_weapon.gd 瞬时射线武器（射速、弹药、换弹、散布、连射扩散、准星探测）
 scripts/combat/tracer.gd      弹道线可视化（零资产）
@@ -168,7 +168,7 @@ docs/screenshots/             各阶段截图；`48_*.png` 是 4.8 重写实拍�
 ## 6. 读代码前需要知道的约定
 
 1. **不用 `class_name`，一律 `preload`**：每个脚本要用别的脚本时写
-   `const Team = preload("res://scripts/core/team.gd")`，类型标注也用这个常量（`var health: Health`）。
+   `const Team = preload("res://scripts/components/team.gd")`，类型标注也用这个常量（`var health: Health`）。
    这样第一次打开工程、全局类缓存还没生成时也不会出现 `Identifier "Team" not declared` 之类的解析错误。
 2. **HUD 不认识具体脚本类型**：判断准星目标只用节点组和 `has_method()`——
    `towers`（塔）、`crystals`（水晶）、`dummies`（训练靶）、`get_team()`（敌我）、`is_protected()`（水晶护盾）；

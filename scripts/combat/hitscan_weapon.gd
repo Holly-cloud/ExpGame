@@ -4,7 +4,7 @@ extends Node3D
 ## 只查 world + hitbox 两层，命中后由 Hitbox 自己处理伤害与阵营，本脚本不认识任何单位类型。
 ## 手感：连射越打越散，停火自动收回（扩散值只存在这里，HUD 通过 Events 收播）。
 
-const Hitbox = preload("res://scripts/core/hitbox.gd")
+const Hitbox = preload("res://scripts/components/hitbox.gd")
 const WeaponStats = preload("res://scripts/combat/weapon_stats.gd")
 
 ## 真正打出一发时发出（玩家控制器拿它做后坐力）。

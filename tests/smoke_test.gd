@@ -5,9 +5,9 @@ extends Node
 ## 用真实射线和真实输入动作验证阶段 1 + 阶段 2 的验收点。
 ## 全部类型用 preload 显式引用，不依赖全局类缓存。
 
-const Team = preload("res://scripts/core/team.gd")
-const Health = preload("res://scripts/core/health.gd")
-const Hitbox = preload("res://scripts/core/hitbox.gd")
+const Team = preload("res://scripts/components/team.gd")
+const Health = preload("res://scripts/components/health.gd")
+const Hitbox = preload("res://scripts/components/hitbox.gd")
 const Tower = preload("res://scripts/world/tower.gd")
 const Crystal = preload("res://scripts/world/crystal.gd")
 const PlayerController = preload("res://scripts/actors/player_controller.gd")
@@ -121,10 +121,10 @@ func _check_assets_load() -> void:
 	var scripts := [
 		"res://scripts/autoload/events.gd",
 		"res://scripts/autoload/game_state.gd",
-		"res://scripts/core/team.gd",
-		"res://scripts/core/health.gd",
-		"res://scripts/core/hitbox.gd",
-		"res://scripts/core/target_selector.gd",
+		"res://scripts/components/team.gd",
+		"res://scripts/components/health.gd",
+		"res://scripts/components/hitbox.gd",
+		"res://scripts/components/target_selector.gd",
 		"res://scripts/combat/weapon_stats.gd",
 		"res://scripts/combat/hitscan_weapon.gd",
 		"res://scripts/combat/tracer.gd",
