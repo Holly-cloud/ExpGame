@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/map/map_graybox.tscn" id="1_eh1bq"]
+[ext_resource type="PackedScene" path="res://scenes/map/map.tscn" id="1_eh1bq"]
 [ext_resource type="PackedScene" path="res://scenes/actors/player.tscn" id="3_s7v56"]
 [ext_resource type="PackedScene" path="res://scenes/world/tower.tscn" id="5_lp24t"]
 [ext_resource type="PackedScene" path="res://scenes/world/crystal.tscn" id="7_hu0eo"]

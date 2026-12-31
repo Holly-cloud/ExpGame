@@ -107,7 +107,7 @@ scenes/main.tscn              入口场景，只做加载
 scenes/match/match.tscn       一局：地图 + 玩家 + 靶子 + 弹道线 + HUD + 12 座塔 + 2 座水晶（`Structures` 节点里摆位置）
 scenes/world/tower.tscn       防御塔：塔基/塔身/受击区/血量/索敌组件/血条
 scenes/world/crystal.tscn     基地水晶：核心/受击区/血量/血条
-scenes/map/map_graybox.tscn   地图壳（几何由脚本生成，见 scripts/world/map.gd）
+scenes/map/map.tscn   地图壳（几何由脚本生成，见 scripts/world/map.gd）
 scenes/actors/player.tscn     玩家：CharacterBody3D + Head + Camera3D + Rifle + Health
 scenes/actors/dummy_target.tscn  靶子：StaticBody3D + Mesh + Health + DamageReceiver
 scenes/combat/rifle.tscn      武器节点（挂在相机下）

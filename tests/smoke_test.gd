@@ -150,7 +150,7 @@ func _check_assets_load() -> void:
 	var scenes := [
 		"res://scenes/main.tscn",
 		"res://scenes/match/match.tscn",
-		"res://scenes/map/map_graybox.tscn",
+		"res://scenes/map/map.tscn",
 		"res://scenes/actors/player.tscn",
 		"res://scenes/actors/dummy_target.tscn",
 		"res://scenes/combat/rifle.tscn",
