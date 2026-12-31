@@ -133,7 +133,7 @@ func _check_assets_load() -> void:
 		"res://scripts/combat/tracer.gd",
 		"res://scripts/actors/player_controller.gd",
 		"res://scripts/actors/dummy_target.gd",
-		"res://scripts/world/graybox_map.gd",
+		"res://scripts/world/map.gd",
 		"res://scripts/world/tower.gd",
 		"res://scripts/world/crystal.gd",
 		"res://scripts/world/health_bar_3d.gd",

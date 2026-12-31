@@ -107,7 +107,7 @@ scenes/main.tscn              入口场景，只做加载
 scenes/match/match.tscn       一局：地图 + 玩家 + 靶子 + 弹道线 + HUD + 12 座塔 + 2 座水晶（`Structures` 节点里摆位置）
 scenes/world/tower.tscn       防御塔：塔基/塔身/受击区/血量/索敌组件/血条
 scenes/world/crystal.tscn     基地水晶：核心/受击区/血量/血条
-scenes/map/map_graybox.tscn   地图壳（几何由脚本生成，见 scripts/world/graybox_map.gd）
+scenes/map/map_graybox.tscn   地图壳（几何由脚本生成，见 scripts/world/map.gd）
 scenes/actors/player.tscn     玩家：CharacterBody3D + Head + Camera3D + Rifle + Health
 scenes/actors/dummy_target.tscn  靶子：StaticBody3D + Mesh + Health + Hitbox
 scenes/combat/rifle.tscn      武器节点（挂在相机下）
@@ -126,7 +126,7 @@ scripts/combat/rifle.gd 瞬时射线武器（射速、弹药、换弹、散布�
 scripts/combat/tracer.gd      弹道线可视化（零资产）
 scripts/actors/player_controller.gd 第一人称移动 / 跳跃 / 视角 / 开火 / 后坐力 / 受击 / 死亡复活
 scripts/actors/dummy_target.gd 靶子：闪白、击毁、复位（加入 `dummies` 组供 HUD 识别）
-scripts/world/graybox_map.gd  三路地图数据表 + 几何生成
+scripts/world/map.gd  三路地图数据表 + 几何生成
 scripts/world/tower.gd        防御塔行为：索敌、射程、开火、被摧毁
 scripts/world/crystal.gd      水晶行为：无敌开关、被摧毁上报
 scripts/world/health_bar_3d.gd 世界空间血条（面向相机、按比例缩放）
@@ -153,7 +153,7 @@ docs/screenshots/             各阶段截图；`48_*.png` 是 4.8 重写实拍�
 | 连射扩散：每发增量 / 上限 / 回收速度 | 同上（`bloom_per_shot` / `max_bloom_deg` / `bloom_recover_per_sec`） |
 | 玩家血量 | `scenes/actors/player.tscn` → `Health.max_hp` |
 | 靶子血量 / 复位时间 / 闪白时长 | `scenes/actors/dummy_target.tscn` → `Health.max_hp` / `DummyTarget` 检查器 |
-| 地图尺寸、三条路位置、横廊与墙体 | `scripts/world/graybox_map.gd` 顶部的常量（纯数据，改数字即可） |
+| 地图尺寸、三条路位置、横廊与墙体 | `scripts/world/map.gd` 顶部的常量（纯数据，改数字即可） |
 | 塔的位置 / 属于哪一路 / 属于哪方 | `scenes/match/match.tscn` 的 `Structures` 节点：每座塔的 `position`、`lane`、`team` |
 | 塔的阵营色（蓝/红） | `scripts/world/tower.gd` 顶部的 `BLUE_COLOR` / `RED_COLOR`（整座塔染色，塔顶和底座自发光） |
 | 准星敌我提示的刷新频率 / 文案 | `scripts/combat/rifle.gd` 的 `aim_probe_interval`（默认 0.1s）；文字在 `scripts/ui/hud.gd` 的 `_describe_target()` |
@@ -178,7 +178,7 @@ docs/screenshots/             各阶段截图；`48_*.png` 是 4.8 重写实拍�
    好处：武器代码不认识任何单位类型；要加"爆头"，多挂一个 `Hitbox` 调倍率即可。
 4. **射线起点是相机中心**（保证"准星指哪打哪"），弹道线起点比相机偏右下 0.6 m，只是为了让线可见。
 5. **HUD 只订阅 `Events`**，不持有玩家/玩法对象引用；删掉 `UI` 节点游戏照常运行。
-6. **地图是数据表生成的**：`graybox_map.gd` 里 `BLOCKED_X`（侧翼）与 `BLOCKED_Z`（基地/横廊之外）
+6. **地图是数据表生成的**：`map.gd` 里 `BLOCKED_X`（侧翼）与 `BLOCKED_Z`（基地/横廊之外）
    两组区间决定墙体，改地图不用在编辑器里拖节点。
 7. **索敌用一个组接口**：任何想让塔打它的单位，只要 `add_to_group("units")` 并实现 `get_team()` / `is_alive()`；
    想被优先锁定就再加 `add_to_group("minions")`。塔本身不认识任何具体单位类型。
